@@ -49,7 +49,7 @@
   .chip{border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:10px 14px;border-radius:999px;font:inherit;font-size:15px;display:inline-flex;align-items:center;gap:6px}
   .chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
   .chip.on::before{content:"✓";font-weight:700}
-  .chips.big .chip{flex:1;justify-content:center;padding:13px 10px;font-weight:600}
+  .chips.big .chip{flex:1;justify-content:center;padding:13px 8px;font-weight:600;white-space:nowrap;font-size:14.5px}
   .more{border:0;background:none;color:var(--accent);font:inherit;font-size:14px;font-weight:600;padding:0;margin:-4px 0 12px}
   input.field,select.field{width:100%;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:12px;padding:12px;font:inherit;margin:0 0 14px;-webkit-appearance:none}
   .hint{font-size:13px;color:var(--muted);text-align:center;margin-top:10px;min-height:18px}
@@ -101,9 +101,25 @@
     </div>
   </header>
 
+  <section id="gateCard" class="card hidden" style="text-align:center;padding:28px 18px">
+    <div style="font-size:40px">🔒</div>
+    <h2 style="margin:6px 0 4px;font-size:20px">Enter PIN</h2>
+    <p class="muted" style="margin:0 0 16px">Step 1 of 2 · PIN to open SplitBook</p>
+    <input class="field" id="gatePin" type="password" inputmode="numeric" autocomplete="off" placeholder="PIN" style="text-align:center;font-size:22px;letter-spacing:.3em">
+    <button class="btn" id="gateBtn">Unlock</button>
+  </section>
+
+  <section id="lockCard" class="card hidden" style="text-align:center;padding:28px 18px">
+    <div style="font-size:40px">🔒</div>
+    <h2 style="margin:6px 0 4px;font-size:20px">Apps Script password</h2>
+    <p class="muted" style="margin:0 0 16px">Step 2 of 2 · connects you to the shared Google Sheet</p>
+    <input class="field" id="lockPass" type="password" inputmode="numeric" autocomplete="current-password" placeholder="Password" style="text-align:center;font-size:22px;letter-spacing:.3em">
+    <button class="btn" id="lockBtn">Connect</button>
+  </section>
+
   <section id="setupCard" class="card hidden">
     <div class="label">First-time setup</div>
-    <p class="muted" style="margin-top:0">Paste the Apps Script web-app URL and the PIN from <b>Code.gs</b>.</p>
+    <p class="muted" style="margin-top:0">Enter the PIN and choose your name.</p>
     <button class="btn" onclick="openSettings()">Open settings</button>
   </section>
 
@@ -193,6 +209,11 @@
 <div class="toast" id="toast"></div>
 
 <script>
+/* ===== Your Apps Script link (fixed). People only type the PIN. ===== */
+const API_URL = 'https://script.google.com/macros/s/AKfycbxOisICohVyqP5ElYk-CVeJP4HTw8uhFDdh8lDsXRhFzCDFpcJdcVs97F5qSDTQ-v2g/exec';
+/* Website PIN (2588), stored only as a scrambled fingerprint (SHA-256), not as plain digits. */
+const PAGE_PIN_HASH = 'bb6fef1ade0cf13f92e87f652065e1d9711fa9b7a045f58b29e1d289422fa39d';
+/* The Apps Script password is NOT stored here. Google checks it against Code.gs. */
 const LS_KEY = 'splitbook.cfg.v1', CACHE_KEY = 'splitbook.data.v1';
 const EMOJI = {'Groceries':'🛒','Food & Dining':'🍜','Rent':'🏠','Utilities':'💡','Household':'🧺','Transport':'🚇','Personal':'👤','Other':'📦'};
 const $ = (id) => document.getElementById(id);
@@ -202,6 +223,7 @@ const store = {
 };
 
 let cfg = store.get(LS_KEY, {api:'', pin:'', me:''});
+cfg.api = API_URL;
 let data = store.get(CACHE_KEY, null);
 let form = {paidBy:null, category:null, split:null};
 let viewMonth = today().slice(0,7);
@@ -217,8 +239,15 @@ if (qp.get('api')) {
 /* ---------- API ---------- */
 async function api(payload){
   if (!cfg.api) throw new Error('Not set up yet');
-  const res = await fetch(cfg.api, {method:'POST', body: JSON.stringify({...payload, pin: cfg.pin})});
-  const j = await res.json();
+  if (/\/dev$/.test(cfg.api))
+    throw new Error('That is the /dev test URL. Use Deploy → Manage deployments → the URL ending in /exec');
+  if (!/^https:\/\/script\.google\.com\/(a\/macros\/[^/]+|macros)\/s\/[^/]+\/exec$/.test(cfg.api))
+    throw new Error('URL must look like https://script.google.com/macros/s/…/exec');
+  let res, j;
+  try { res = await fetch(cfg.api, {method:'POST', body: JSON.stringify({...payload, pin: cfg.pin})}); }
+  catch(_) { throw new Error("Can't reach Google. In Apps Script → Deploy, check 'Who has access' is 'Anyone'."); }
+  try { j = await res.json(); }
+  catch(_) { throw new Error('Google sent a login/error page. Set access to "Anyone" and deploy a New version.'); }
   if (!j.ok) throw new Error(j.error || 'Request failed');
   return j;
 }
@@ -230,7 +259,10 @@ async function refresh(silent){
     data = fresh; store.set(CACHE_KEY, data);
     if (first) buildForm();
     render();
-  }catch(e){ if(!silent) toast(e.message); }
+  }catch(e){
+    if (/Wrong PIN/.test(e.message)) { cfg.pin = ''; store.set(LS_KEY, cfg); data = null; render(); toast('Password changed – enter the new Apps Script password'); }
+    else if(!silent) toast(e.message);
+  }
   finally{ $('refreshBtn').style.opacity = 1; }
 }
 
@@ -329,8 +361,11 @@ $('saveBtn').onclick = async () => {
 
 /* ---------- Render ---------- */
 function render(){
-  const ready = cfg.api && cfg.pin && data;
-  $('setupCard').classList.toggle('hidden', !!ready);
+  const ready = cfg.gate && cfg.api && cfg.pin && data;
+  $('setupCard').classList.add('hidden');
+  $('gateCard').classList.toggle('hidden', !!cfg.gate);
+  $('lockCard').classList.toggle('hidden', !!ready || !cfg.gate);
+  $('settingsBtn').classList.toggle('hidden', !ready);
   $('app').classList.toggle('hidden', !ready);
   if (!ready) return;
 
@@ -443,10 +478,20 @@ function fillMe(){
   const people = data?.people || [];
   $('sMe').innerHTML = people.length ? people.map(p=>`<option ${p===cfg.me?'selected':''}>${esc(p)}</option>`).join('') : '<option value="">(connect first)</option>';
 }
-function openSettings(){ $('sApi').value = cfg.api; $('sPin').value = cfg.pin; fillMe(); openSheet('settingsSheet'); }
+function openSettings(){
+  $('sApi').value = cfg.api; $('sPin').value = cfg.pin; fillMe();
+  // When the link is built into the page, hide the URL box: people only need the PIN and their name
+  const builtIn = true;
+  $('sApi').classList.toggle('hidden', builtIn);
+  $('sApi').previousElementSibling.classList.toggle('hidden', builtIn);
+  $('sPin').classList.toggle('hidden', builtIn);
+  $('sPin').previousElementSibling.classList.toggle('hidden', builtIn);
+  $('sShare').classList.toggle('hidden', builtIn);
+  openSheet('settingsSheet');
+}
 $('settingsBtn').onclick = openSettings;
 $('sSave').onclick = async () => {
-  cfg.api = $('sApi').value.trim(); cfg.pin = $('sPin').value.trim(); cfg.me = $('sMe').value || cfg.me;
+  cfg.api = API_URL; cfg.me = $('sMe').value || cfg.me;
   store.set(LS_KEY, cfg);
   $('sSave').textContent = 'Connecting…';
   try{
@@ -471,13 +516,41 @@ document.querySelector('.tabs').onclick = (ev) => {
   document.querySelectorAll('[data-panel]').forEach(p => p.classList.toggle('hidden', p.dataset.panel !== b.dataset.tab));
 };
 $('refreshBtn').onclick = () => refresh(false);
-let tt; function toast(msg){ $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>$('toast').classList.remove('on'), 2400); }
+let tt; function toast(msg){ $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>$('toast').classList.remove('on'), msg.length > 40 ? 6000 : 2400); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.api) refresh(true); });
 
 buildForm();
 render();
-if (cfg.api && cfg.pin) refresh(!!data);
-else openSettings();
+/* ---------- Step 1: website PIN ---------- */
+async function sha256(t){ const b = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(t)); return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join(''); }
+$('gateBtn').onclick = async () => {
+  const v = $('gatePin').value.trim(); if (!v) return;
+  if (await sha256('splitbook:' + v) === PAGE_PIN_HASH) {
+    cfg.gate = true; store.set(LS_KEY, cfg); $('gatePin').value = '';
+    render(); if (cfg.pin) refresh(true); else setTimeout(()=>$('lockPass').focus(), 100);
+  } else { toast('Wrong PIN'); $('gatePin').select(); }
+};
+$('gatePin').addEventListener('keydown', e => { if (e.key === 'Enter') $('gateBtn').click(); });
+
+/* ---------- Step 2: Apps Script password ---------- */
+$('lockBtn').onclick = async () => {
+  const pin = $('lockPass').value.trim();
+  if (!pin) return;
+  $('lockBtn').disabled = true; $('lockBtn').textContent = 'Checking…';
+  try{
+    cfg.pin = pin;
+    data = await api({action:'list'});          // Google says "Wrong PIN" if it's wrong
+    store.set(LS_KEY, cfg); store.set(CACHE_KEY, data);
+    $('lockPass').value = '';
+    buildForm(); render();
+    if (!data.people.includes(cfg.me)) { openSettings(); toast('Correct ✓  Now choose your name'); }
+  }catch(e){ cfg.pin = ''; toast(/Wrong PIN/.test(e.message) ? 'Wrong password' : e.message); }
+  finally{ $('lockBtn').disabled = false; $('lockBtn').textContent = 'Unlock'; }
+};
+$('lockPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('lockBtn').click(); });
+
+render();
+if (cfg.gate && cfg.pin) refresh(!!data);
 </script>
 </body>
 </html>
