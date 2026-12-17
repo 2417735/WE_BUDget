@@ -375,6 +375,11 @@
         <div class="list" id="owedOutList" style="margin-top:6px"></div>
       </section>
       <section class="card glass">
+        <div class="row"><h3>My individual costs</h3><span class="sub" id="myIndSum"></span></div>
+        <div class="sub">This month, only your own (not split)</div>
+        <div class="list" id="myIndList" style="margin-top:6px"></div>
+      </section>
+      <section class="card glass">
         <h3>Paid back</h3>
         <div class="sub">Saved under your name, so your housemate's app won't list them. They don't change what you two owe each other.</div>
         <div class="list" id="owedDoneList" style="margin-top:6px"></div>
@@ -913,6 +918,9 @@ function renderOwed(){
   $('owedOutSum').textContent = outs.length ? money(sum(outs)) : '';
   $('owedInList').innerHTML = ins.length ? ins.map(owedHTML).join('') : `<div class="empty">Nobody owes you right now</div>`;
   $('owedOutList').innerHTML = outs.length ? outs.map(owedHTML).join('') : `<div class="empty">You don't owe anyone 🎉</div>`;
+  const myInd = inMonth(today().slice(0,7)).filter(e => e.split === 'personal' && e.paidBy === cfg.me).sort((a,b)=> b.date.localeCompare(a.date) || b.created - a.created);
+  $('myIndSum').textContent = myInd.length ? money(sum(myInd)) : '';
+  $('myIndList').innerHTML = myInd.length ? myInd.map(e => itemHTML(e, true)).join('') : `<div class="empty">No individual costs this month</div>`;
   $('owedDoneList').innerHTML = done.length ? done.map(owedHTML).join('') : `<div class="empty">Nothing paid back yet</div>`;
   // reminder banner on the Add screen: late, or due in the next 3 days
   const soon = open.filter(o => { const d = daysUntil(o.due); return d !== null && d <= 3; }).sort(byDue);
