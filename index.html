@@ -119,6 +119,17 @@
   .del{border:0;background:none;color:var(--ink3);font-size:20px;padding:2px 4px;cursor:pointer}
   .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--ink2);margin-left:4px}
   .empty{text-align:center;color:var(--ink3);padding:22px 0;font-size:15px}
+  /* money owed */
+  .remind{border-radius:22px;padding:12px 16px;margin-bottom:14px;cursor:pointer}
+  .remind .rt{font-weight:700;font-size:14px;margin-bottom:4px}
+  .remind .rl{font-size:14px;padding:3px 0;display:flex;justify-content:space-between;gap:10px}
+  .remind .rl b{font-variant-numeric:tabular-nums;white-space:nowrap}
+  .late{color:var(--bad)!important;font-weight:700}
+  .amt.in{color:var(--good)}
+  .amt.out{color:var(--bad)}
+  .paidbtn{border:0;border-radius:999px;padding:6px 11px;font-size:13px;font-weight:700;background:var(--fill);color:var(--accent);cursor:pointer;white-space:nowrap}
+  .owedadd{display:flex;gap:10px;margin-bottom:14px}
+  .owedadd .btn{font-size:15px;padding:13px 10px}
 
   /* insights */
   .monthnav{display:flex;align-items:center;justify-content:space-between;margin:0 0 14px}
@@ -182,7 +193,7 @@
 
   /* tab bar */
   .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:4px;padding:6px;border-radius:999px;z-index:4}
-  .tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 20px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink3);cursor:pointer}
+  .tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 16px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink3);cursor:pointer}
   .tabbar button .i{font-size:21px;line-height:1.1;filter:grayscale(1);opacity:.75}
   .tabbar button.on{background:var(--fill2);color:var(--accent)}
   .tabbar button.on .i{filter:none;opacity:1}
@@ -243,6 +254,7 @@
   <div id="app" class="hidden">
     <!-- ============ ADD ============ -->
     <div data-view="add" class="fadein">
+      <div class="remind glass hidden" id="owedRemind"></div>
       <div class="balance glass">
         <div class="t" id="balanceText">—</div>
         <button class="btn small" id="settleBtn">Settle up</button>
@@ -336,6 +348,28 @@
         <div class="list" id="sList" style="margin-top:6px"></div>
       </section>
     </div>
+
+    <!-- ============ MONEY OWED ============ -->
+    <div data-view="owed" class="hidden fadein">
+      <div class="owedadd">
+        <button class="btn" id="owedAddIn">＋ Owed to me</button>
+        <button class="btn soft" id="owedAddOut">＋ I owe</button>
+      </div>
+      <div class="card glass hidden" id="owedSetup"></div>
+      <section class="card glass">
+        <div class="row"><h3>Owed to me</h3><span class="sub" id="owedInSum"></span></div>
+        <div class="list" id="owedInList" style="margin-top:6px"></div>
+      </section>
+      <section class="card glass">
+        <div class="row"><h3>I owe</h3><span class="sub" id="owedOutSum"></span></div>
+        <div class="list" id="owedOutList" style="margin-top:6px"></div>
+      </section>
+      <section class="card glass">
+        <h3>Paid back</h3>
+        <div class="sub">Saved under your name, so your housemate's app won't list them. They don't change what you two owe each other.</div>
+        <div class="list" id="owedDoneList" style="margin-top:6px"></div>
+      </section>
+    </div>
   </div>
 </main>
 
@@ -343,6 +377,7 @@
   <button data-tab="add" class="on"><span class="i">➕</span>Add</button>
   <button data-tab="insights"><span class="i">📊</span>Insights</button>
   <button data-tab="history"><span class="i">🧾</span>History</button>
+  <button data-tab="owed"><span class="i">🤝</span>Owed</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
@@ -357,6 +392,21 @@
   <input class="field" id="settleNote">
   <p class="sub" style="margin-top:0">Records the transfer with today's date, so you always know where the last one ended.</p>
   <button class="btn" id="settleConfirm">Record transfer</button>
+</div>
+
+<div class="sheet glass" id="owedSheet" role="dialog" aria-label="Money owed">
+  <div class="grab"></div>
+  <h3 style="margin:0 0 14px">Money owed</h3>
+  <div class="seg" id="owedDirSeg"></div>
+  <div class="label" id="owedPersonLabel">Who?</div>
+  <input class="field" id="owedPerson" placeholder="Friend's name" autocomplete="off">
+  <div class="label">Amount</div>
+  <input class="field" id="owedAmount" inputmode="decimal" placeholder="0" autocomplete="off">
+  <div class="label">When? (optional)</div>
+  <input class="field" type="date" id="owedDue">
+  <div class="label">Note (optional)</div>
+  <input class="field" id="owedNote" placeholder="e.g. concert tickets">
+  <button class="btn" id="owedSave">Save</button>
 </div>
 
 <div class="sheet glass" id="settingsSheet" role="dialog" aria-label="Settings">
@@ -393,6 +443,7 @@ let form = {paidBy:null, category:null, split:null};
 let view = 'add';
 let insMonth = today().slice(0,7), hMonth = today().slice(0,7);
 let cmpMode = 'week', hFilter = 'all';
+let owedDir = 'in';
 
 /* ---------- API ---------- */
 async function api(payload){
@@ -542,11 +593,11 @@ function render(){
   $('tabbar').classList.toggle('hidden', !ready);
   $('settingsBtn').classList.toggle('hidden', !ready);
   $('refreshBtn').classList.toggle('hidden', !ready);
-  const titles = {add:'Add expense', insights:'Insights', history:'History'};
+  const titles = {add:'Add expense', insights:'Insights', history:'History', owed:'Money owed'};
   $('pageTitle').textContent = ready ? titles[view] : 'SplitBook';
   $('eyebrow').textContent = ready ? (cfg.me ? 'Hi, ' + cfg.me + ' 👋' : 'SplitBook') : 'Welcome';
   if (!ready) return;
-  renderAdd(); renderInsights(); renderHistory();
+  renderAdd(); renderInsights(); renderHistory(); renderOwed();
 }
 
 function renderAdd(){
@@ -760,6 +811,88 @@ function showTip(el, x, y){
 }
 document.addEventListener('pointerover', e => { const el = e.target.closest('[data-tip]'); if (el && e.pointerType === 'mouse') showTip(el, e.clientX, e.clientY); });
 document.addEventListener('click', e => { const el = e.target.closest('[data-tip]'); if (el) showTip(el, e.clientX, e.clientY); });
+
+/* ---------- Money owed (who owes me / who I owe) ---------- */
+function owedReady(){ return Array.isArray(data?.owed); }   // false until the Google script has the Owed update
+function myOwed(){ return (data.owed || []).filter(o => o.owner === cfg.me); }
+function daysUntil(s){ return s ? Math.round((parseD(s) - parseD(today())) / 864e5) : null; }
+function dueText(o){
+  const d = daysUntil(o.due);
+  if (d === null) return '';
+  if (d < 0) return `<span class="late">${-d === 1 ? '1 day' : -d + ' days'} late</span>`;
+  if (d === 0) return '<span class="late">due today</span>';
+  if (d === 1) return 'due tomorrow';
+  return 'due ' + fmtDate(o.due);
+}
+function owedHTML(o){
+  const open = o.status !== 'paid';
+  const what = open ? esc(o.person) : o.dir === 'in' ? `${esc(o.person)} paid you` : `You paid ${esc(o.person)}`;
+  const meta = open ? [dueText(o), o.note && esc(o.note)].filter(Boolean).join(' · ')
+                    : ['paid ' + fmtDate(o.paidOn || today()), o.note && esc(o.note)].filter(Boolean).join(' · ');
+  return `<div class="item">
+    <div class="ico">${o.dir === 'in' ? '📥' : '📤'}</div>
+    <div class="main"><div class="title">${what}</div><div class="meta">${meta || '&nbsp;'}</div></div>
+    <div class="amt ${open ? o.dir : ''}">${money(o.amount)}</div>
+    ${open ? `<button class="paidbtn" onclick="owedPaid('${esc(o.id)}')">Paid ✓</button>` : ''}
+    <button class="del" aria-label="Delete" onclick="owedDelete('${esc(o.id)}')">×</button>
+  </div>`;
+}
+function byDue(a, b){ return (a.due || '9999') .localeCompare(b.due || '9999') || a.created - b.created; }
+function renderOwed(){
+  const setup = $('owedSetup');
+  setup.classList.toggle('hidden', owedReady() && !!cfg.me);
+  setup.innerHTML = !cfg.me ? `<div class="sub">Choose your name in Settings ⚙︎ first, so your list stays yours.</div>`
+    : `<h3>One more step in Google</h3><div class="sub">The Google script needs the "Money owed" add-on before this list can save. Paste the new <b>Code.gs</b> into Apps Script, run <b>setup</b> once, then deploy a new version.</div>`;
+  $('owedAddIn').disabled = $('owedAddOut').disabled = !owedReady() || !cfg.me;
+  const mine = myOwed(), open = mine.filter(o => o.status !== 'paid');
+  const ins = open.filter(o => o.dir === 'in').sort(byDue), outs = open.filter(o => o.dir === 'out').sort(byDue);
+  const done = mine.filter(o => o.status === 'paid').sort((a,b) => String(b.paidOn).localeCompare(String(a.paidOn))).slice(0, 15);
+  $('owedInSum').textContent = ins.length ? money(sum(ins)) : '';
+  $('owedOutSum').textContent = outs.length ? money(sum(outs)) : '';
+  $('owedInList').innerHTML = ins.length ? ins.map(owedHTML).join('') : `<div class="empty">Nobody owes you right now</div>`;
+  $('owedOutList').innerHTML = outs.length ? outs.map(owedHTML).join('') : `<div class="empty">You don't owe anyone 🎉</div>`;
+  $('owedDoneList').innerHTML = done.length ? done.map(owedHTML).join('') : `<div class="empty">Nothing paid back yet</div>`;
+  // reminder banner on the Add screen: late, or due in the next 3 days
+  const soon = open.filter(o => { const d = daysUntil(o.due); return d !== null && d <= 3; }).sort(byDue);
+  $('owedRemind').classList.toggle('hidden', !soon.length);
+  $('owedRemind').innerHTML = soon.length ? `<div class="rt">🔔 Money reminders</div>` + soon.slice(0, 4).map(o =>
+    `<div class="rl"><span>${o.dir === 'in' ? esc(o.person) + ' pays you' : 'You pay ' + esc(o.person)} · ${dueText(o)}</span><b>${money(o.amount)}</b></div>`).join('')
+    + (soon.length > 4 ? `<div class="rl"><span>+ ${soon.length - 4} more</span></div>` : '') : '';
+}
+function openOwed(dir){
+  owedDir = dir;
+  seg($('owedDirSeg'), [['in','Someone owes me'], ['out','I owe someone']], owedDir, v => { owedDir = v; owedLabel(); });
+  owedLabel();
+  $('owedPerson').value = ''; $('owedAmount').value = ''; $('owedDue').value = ''; $('owedNote').value = '';
+  openSheet('owedSheet'); setTimeout(() => $('owedPerson').focus(), 300);
+}
+function owedLabel(){ $('owedPersonLabel').textContent = owedDir === 'in' ? 'Who is paying you?' : 'Who do you need to pay?'; }
+$('owedAddIn').onclick = () => openOwed('in');
+$('owedAddOut').onclick = () => openOwed('out');
+$('owedRemind').onclick = () => $('tabbar').querySelector('[data-tab="owed"]').click();
+$('owedSave').onclick = async () => {
+  const amount = parseFloat(String($('owedAmount').value).replace(/[^0-9.]/g,''));
+  const person = $('owedPerson').value.trim();
+  if (!person) return toast('Enter a name');
+  if (!(amount > 0)) return toast('Enter an amount');
+  $('owedSave').disabled = true;
+  try{
+    data = await api({action:'owedAdd', owner: cfg.me, dir: owedDir, person, amount, due: $('owedDue').value, note: $('owedNote').value.trim()});
+    store.set(CACHE_KEY, data); closeSheets(); render();
+    toast(owedDir === 'in' ? `Saved ✓  ${person} owes you ${money(amount)}` : `Saved ✓  You owe ${person} ${money(amount)}`);
+  }catch(e){ toast(e.message); }
+  finally{ $('owedSave').disabled = false; }
+};
+async function owedPaid(id){
+  const o = myOwed().find(x => x.id === id); if (!o) return;
+  if (!confirm(o.dir === 'in' ? `Did ${o.person} pay you ${money(o.amount)}?` : `Did you pay ${o.person} ${money(o.amount)}?`)) return;
+  try{ data = await api({action:'owedPaid', id}); store.set(CACHE_KEY, data); render(); toast('Marked as paid ✓'); }catch(e){ toast(e.message); }
+}
+async function owedDelete(id){
+  const o = myOwed().find(x => x.id === id); if (!o) return;
+  if (!confirm(`Delete ${money(o.amount)} – ${o.person}?`)) return;
+  try{ data = await api({action:'owedDelete', id}); store.set(CACHE_KEY, data); render(); toast('Deleted'); }catch(e){ toast(e.message); }
+}
 
 /* ---------- Delete ---------- */
 async function delExpense(id){
