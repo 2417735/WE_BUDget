@@ -429,7 +429,7 @@ const PAGE_PIN_HASH = 'bb6fef1ade0cf13f92e87f652065e1d9711fa9b7a045f58b29e1d2894
 /* The Apps Script password is NOT stored here. Google checks it against Code.gs. */
 
 const LS_KEY = 'splitbook.cfg.v1', CACHE_KEY = 'splitbook.data.v1';
-const EMOJI = {'Groceries':'🛒','Food & Dining':'🍜','Rent':'🏠','Utilities':'💡','Household':'🧺','Transport':'🚇','Personal':'👤','Other':'📦'};
+const EMOJI = {'Groceries':'🛒','Food & Dining':'🍜','Rent':'🏠','Utilities':'💡','Household':'🧺','House Items':'🛋️','Transport':'🚇','Personal':'👤','Other':'📦'};
 const $ = (id) => document.getElementById(id);
 const store = {
   get(k, d){ try{ return JSON.parse(localStorage.getItem(k)) ?? d; }catch(_){ return d; } },

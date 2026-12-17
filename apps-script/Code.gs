@@ -10,7 +10,7 @@
 const PEOPLE = ['kahaf', 'fehmida'];          // exactly two names, e.g. ['kahaf', 'fehmida']
 const PIN = 'CHANGE-ME';                     // shared secret – change it! Both phones enter this once.
 const CURRENCY = 'KRW';                 // KRW, USD, EUR, .. .
-const CATEGORIES = ['Groceries', 'Food & Dining', 'Rent', 'Utilities', 'Household', 'Transport', 'Personal', 'Other'];
+const CATEGORIES = ['Groceries', 'Food & Dining', 'Rent', 'Utilities', 'Household', 'House Items', 'Transport', 'Personal', 'Other'];
 /* ====================== */
 
 const EXP = 'Expenses';
