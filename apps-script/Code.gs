@@ -2,7 +2,7 @@
  * SplitBook – Google Apps Script backend
  * Paste this into Extensions > Apps Script of your Google Sheet.
  *
- * After pasting: put a password for each person below, pick "setup" at the top
+ * After pasting: check the password for each person below, pick "setup" at the top
  * and press Run once (it adds the new tabs), then
  * Deploy > Manage deployments > Edit > Version: New version > Deploy.
  *
@@ -23,21 +23,29 @@ const EXP = 'Expenses';
 const SET = 'Settlements';
 const OWED = 'Owed';
 const PROF = 'Profiles';
+const INC = 'Income';
 const EXP_HEADERS = ['ID', 'Created', 'Date', 'Paid By', 'Category', 'Amount', 'Split', 'Note', 'Month'];
 const SET_HEADERS = ['ID', 'Created', 'Date', 'From', 'To', 'Amount', 'Note'];
 // Money owed with friends outside the split. Owner = whose list it is.
 // Direction: "in" = someone pays the owner, "out" = the owner pays someone. Status: "open" or "paid".
 const OWED_HEADERS = ['ID', 'Created', 'Due', 'Owner', 'Direction', 'Person', 'Amount', 'Note', 'Status', 'Paid On'];
-// Each person's own settings: monthly salary and monthly spending budget.
-const PROF_HEADERS = ['Person', 'Salary', 'Budget', 'Updated'];
-// Privacy: "personal" (individual) expenses, Owed rows and Profiles are only sent to their owner's phone.
+// Each person's own settings: payday (day of the month salary arrives) and a fixed budget per category
+// for each pay period. Budget = total of the category budgets.
+// The Salary column is no longer used – each salary goes in Income, because it changes every month.
+const PROF_HEADERS = ['Person', 'Salary', 'Budget', 'Updated', 'Payday', 'Category budgets'];
+// Money in: each salary, side job, gift... as its own row, so it can differ every month.
+const INC_HEADERS = ['ID', 'Created', 'Date', 'Owner', 'Source', 'Amount', 'Note', 'Month'];
+// Privacy: "personal" (individual) expenses, Owed, Income and Profiles are only sent to their owner's phone.
 // Split values: "split" = 50/50, "personal" = only the payer's, "full" = paid entirely for the other person
 
 /** Run this ONCE from the editor (select "setup" and press Run) to create the tabs. Safe to run again. */
 function setup() {
   const ss = SpreadsheetApp.getActive();
-  [[EXP, EXP_HEADERS], [SET, SET_HEADERS], [OWED, OWED_HEADERS], [PROF, PROF_HEADERS]].forEach(([name, headers]) => {
+  [[EXP, EXP_HEADERS], [SET, SET_HEADERS], [OWED, OWED_HEADERS], [PROF, PROF_HEADERS], [INC, INC_HEADERS]].forEach(([name, headers]) => {
     const sh = ss.getSheetByName(name) || ss.insertSheet(name);
+    if (name === PROF && sh.getLastRow() > 0 && sh.getLastColumn() < headers.length) {
+      sh.getRange(1, 1, 1, headers.length).setValues([headers]).setFontWeight('bold'); // add the new columns
+    }
     if (sh.getLastRow() === 0) {
       sh.appendRow(headers);
       sh.setFrozenRows(1);
@@ -46,6 +54,7 @@ function setup() {
     if (name !== PROF) sh.getRange('C:C').setNumberFormat('@'); // keep dates as plain yyyy-mm-dd text
     if (name === EXP) sh.getRange('I:I').setNumberFormat('@');
     if (name === OWED) sh.getRange('J:J').setNumberFormat('@');
+    if (name === INC) sh.getRange('H:H').setNumberFormat('@');
   });
 
   // A live balance you can see directly in Google Sheets
@@ -97,6 +106,8 @@ function handle(p) {
       case 'owedPaid': return withLock(me, () => markOwedPaid(p.id, me));
       case 'owedDelete': return withLock(me, () => deleteRow(OWED, p.id, me));
       case 'profile': return withLock(me, () => saveProfile(p, me));
+      case 'incomeAdd': return withLock(me, () => addIncome(p, me));
+      case 'incomeDelete': return withLock(me, () => deleteRow(INC, p.id, me));
       default: return json({ ok: true, message: 'SplitBook is running' });
     }
   } catch (err) {
@@ -178,17 +189,30 @@ function deleteRow(name, id, me) {
 /** Private rows: an individual expense belongs to its payer, an Owed row to its owner. */
 function canSee(name, r, me) {
   if (name === EXP) return r[6] !== 'personal' || r[3] === me;
-  if (name === OWED) return r[3] === me;
+  if (name === OWED || name === INC) return r[3] === me;
   return true;
+}
+
+function addIncome(p, me) {
+  const amount = Number(p.amount);
+  if (!(amount > 0)) throw new Error('Amount must be more than 0');
+  const date = cleanDate(p.date);
+  sheet(INC).appendRow([
+    Utilities.getUuid(), new Date(), date, me, String(p.source || 'Other').trim() || 'Other', amount, String(p.note || ''), date.slice(0, 7),
+  ]);
 }
 
 function saveProfile(p, me) {
   const num = (v) => Math.max(0, Number(String(v || '').replace(/[^0-9.]/g, '')) || 0);
   const sh = sheet(PROF);
   const names = sh.getRange(1, 1, Math.max(sh.getLastRow(), 1), 1).getValues();
-  const row = [me, num(p.salary), num(p.budget), new Date()];
+  const payday = Math.min(31, Math.max(1, Math.round(num(p.payday)) || 13));
+  const budgets = {};
+  CATEGORIES.forEach(c => { const v = num((p.budgets || {})[c]); if (v) budgets[c] = v; });
+  const total = Object.keys(budgets).reduce((s, c) => s + budgets[c], 0);
+  const row = [me, '', total || num(p.budget), new Date(), payday, JSON.stringify(budgets)];
   for (let i = 1; i < names.length; i++) {
-    if (names[i][0] === me) { sh.getRange(i + 1, 1, 1, 4).setValues([row]); return; }
+    if (names[i][0] === me) { sh.getRange(i + 1, 1, 1, 6).setValues([row]); return; }
   }
   sh.appendRow(row);
 }
@@ -210,10 +234,13 @@ function listAll(me) {
     settlements: rows(SET).map(r => ({ id: r[0], created: t(r[1]), date: d(r[2]), from: r[3], to: r[4], amount: Number(r[5]), note: r[6] })),
     // Until setup() has been run again there is no Owed tab; the app then shows a "one more step" note.
     owed: ss.getSheetByName(OWED) ? rows(OWED).filter(r => canSee(OWED, r, me)).map(r => ({ id: r[0], created: t(r[1]), due: d(r[2]), owner: r[3], dir: r[4], person: String(r[5]), amount: Number(r[6]), note: String(r[7]), status: r[8] || 'open', paidOn: d(r[9]) })) : undefined,
+    income: ss.getSheetByName(INC) ? rows(INC).filter(r => canSee(INC, r, me)).map(r => ({ id: r[0], created: t(r[1]), date: d(r[2]), owner: r[3], source: String(r[4]), amount: Number(r[5]), note: String(r[6]) })) : undefined,
     profile: (() => {
       if (!ss.getSheetByName(PROF)) return undefined;
       const r = rows(PROF).find(x => x[0] === me);
-      return { salary: r ? Number(r[1]) || 0 : 0, budget: r ? Number(r[2]) || 0 : 0 };
+      let budgets = {};
+      try { budgets = r && r[5] ? JSON.parse(r[5]) : {}; } catch (_) {}
+      return { salary: r ? Number(r[1]) || 0 : 0, budget: r ? Number(r[2]) || 0 : 0, payday: r ? Number(r[4]) || 13 : 13, budgets: budgets };
     })(),
   };
 }
