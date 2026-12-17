@@ -8,8 +8,8 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="SplitBook">
-<meta name="theme-color" content="#eef1f8" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#0b0b12" media="(prefers-color-scheme: dark)">
+<meta name="theme-color" content="#f3f4f6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0b0c0f" media="(prefers-color-scheme: dark)">
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
@@ -19,73 +19,61 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
 <style>
   :root{
     color-scheme: light;
-    --bg:#eef1f8;
-    --glass: rgba(255,255,255,.62);
-    --glass-strong: rgba(255,255,255,.82);
-    --glass-line: rgba(255,255,255,.75);
-    --hair: rgba(60,60,67,.12);
-    --ink:#0b0b0f; --ink2:#3c3c43cc; --ink3:#3c3c4399;
-    --fill: rgba(118,118,128,.12); --fill2: rgba(118,118,128,.20);
-    --accent:#0a7cff; --accent-ink:#fff;
-    --good:#1f9d55; --bad:#e5484d;
-    --s1:#257de0; --s2:#f47230;          /* person colors (validated pair) */
-    --bar:#0a7cff; --bar-dim: rgba(10,124,255,.28);
-    --shadow: 0 10px 30px rgba(31,38,135,.10), 0 1px 0 rgba(255,255,255,.6) inset;
-    --blob1:#9ec5ff; --blob2:#ffc7a8; --blob3:#c8b6ff; --blob4:#a8f0dc;
+    --bg:#f3f4f6;                         /* page */
+    --glass:#ffffff;                      /* cards */
+    --glass-strong:#ffffff;               /* sheets, toast, tab bar */
+    --glass-line: rgba(15,23,42,.06);
+    --hair: rgba(15,23,42,.08);
+    --ink:#0f1115; --ink2:#3f4450; --ink3:#7a808c;
+    --fill:#f1f2f5; --fill2:#e6e8ec;
+    --accent:#4f6bff; --accent-ink:#fff; --accent-soft: rgba(79,107,255,.12);
+    --good:#16a34a; --bad:#e5484d;
+    --s1:#4f6bff; --s2:#f28c38;          /* person colors */
+    --bar:#4f6bff; --bar-dim: rgba(79,107,255,.25);
+    --shadow: 0 1px 2px rgba(15,23,42,.04), 0 6px 18px rgba(15,23,42,.06);
   }
   @media (prefers-color-scheme: dark){
     :root:not([data-theme=light]){
-      color-scheme: dark;
-      --bg:#07070c;
-      --glass: rgba(30,30,40,.55);
-      --glass-strong: rgba(36,36,48,.82);
-      --glass-line: rgba(255,255,255,.10);
-      --hair: rgba(255,255,255,.10);
-      --ink:#f5f5f7; --ink2:#ebebf5bf; --ink3:#ebebf599;
-      --fill: rgba(118,118,128,.24); --fill2: rgba(118,118,128,.36);
-      --accent:#3d9bff;
-      --good:#3ccf7c; --bad:#ff6b6e;
-      --s1:#338ced; --s2:#e76624;
-      --bar:#3d9bff; --bar-dim: rgba(61,155,255,.30);
-      --shadow: 0 10px 30px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.06) inset;
-      --blob1:#1d3f8f; --blob2:#7a2f1c; --blob3:#3c2a7a; --blob4:#0f5a4a;
+    color-scheme: dark;
+    --bg:#0b0c0f;
+    --glass:#16181d;
+    --glass-strong:#1c1f25;
+    --glass-line: rgba(255,255,255,.06);
+    --hair: rgba(255,255,255,.07);
+    --ink:#f4f5f7; --ink2:#c4c8d0; --ink3:#8a909b;
+    --fill:#22252c; --fill2:#2c3038;
+    --accent:#6f86ff; --accent-ink:#fff; --accent-soft: rgba(111,134,255,.16);
+    --good:#3ccf7c; --bad:#ff6b6e;
+    --s1:#6f86ff; --s2:#f59a4f;
+    --bar:#6f86ff; --bar-dim: rgba(111,134,255,.28);
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35);
     }
   }
   /* dark mode chosen with the ☾ button */
   :root[data-theme=dark]{
-      color-scheme: dark;
-      --bg:#07070c;
-      --glass: rgba(30,30,40,.55);
-      --glass-strong: rgba(36,36,48,.82);
-      --glass-line: rgba(255,255,255,.10);
-      --hair: rgba(255,255,255,.10);
-      --ink:#f5f5f7; --ink2:#ebebf5bf; --ink3:#ebebf599;
-      --fill: rgba(118,118,128,.24); --fill2: rgba(118,118,128,.36);
-      --accent:#3d9bff;
-      --good:#3ccf7c; --bad:#ff6b6e;
-      --s1:#338ced; --s2:#e76624;
-      --bar:#3d9bff; --bar-dim: rgba(61,155,255,.30);
-      --shadow: 0 10px 30px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.06) inset;
-      --blob1:#1d3f8f; --blob2:#7a2f1c; --blob3:#3c2a7a; --blob4:#0f5a4a;
+    color-scheme: dark;
+    --bg:#0b0c0f;
+    --glass:#16181d;
+    --glass-strong:#1c1f25;
+    --glass-line: rgba(255,255,255,.06);
+    --hair: rgba(255,255,255,.07);
+    --ink:#f4f5f7; --ink2:#c4c8d0; --ink3:#8a909b;
+    --fill:#22252c; --fill2:#2c3038;
+    --accent:#6f86ff; --accent-ink:#fff; --accent-soft: rgba(111,134,255,.16);
+    --good:#3ccf7c; --bad:#ff6b6e;
+    --s1:#6f86ff; --s2:#f59a4f;
+    --bar:#6f86ff; --bar-dim: rgba(111,134,255,.28);
+    --shadow: 0 1px 0 rgba(255,255,255,.03) inset, 0 8px 24px rgba(0,0,0,.35);
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
+    transition:background-color .25s;
     font:17px/1.35 -apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro Display","Segoe UI",Roboto,"Apple SD Gothic Neo","Noto Sans KR",sans-serif;
     -webkit-font-smoothing:antialiased; letter-spacing:-.01em}
   button,input,select{font:inherit;color:inherit}
 
-  /* animated mesh background */
-  .mesh{position:fixed;inset:-20%;z-index:-1;filter:blur(60px) saturate(140%);opacity:.9;pointer-events:none}
-  .mesh i{position:absolute;border-radius:50%;width:55vmax;height:55vmax;animation:float 22s ease-in-out infinite alternate}
-  .mesh i:nth-child(1){background:var(--blob1);top:-10%;left:-10%}
-  .mesh i:nth-child(2){background:var(--blob2);top:30%;right:-20%;animation-duration:28s}
-  .mesh i:nth-child(3){background:var(--blob3);bottom:-20%;left:10%;animation-duration:25s}
-  .mesh i:nth-child(4){background:var(--blob4);top:10%;left:40%;width:35vmax;height:35vmax;animation-duration:31s}
-  @keyframes float{to{transform:translate(6vmax,4vmax) scale(1.12)}}
-  @media (prefers-reduced-motion: reduce){ .mesh i{animation:none} }
-
-  .glass{background:var(--glass);-webkit-backdrop-filter:blur(28px) saturate(180%);backdrop-filter:blur(28px) saturate(180%);
-    border:1px solid var(--glass-line);box-shadow:var(--shadow)}
+  .glass{background:var(--glass);border:1px solid var(--glass-line);box-shadow:var(--shadow)}
+  button{transition:background-color .18s, color .18s, transform .12s, box-shadow .18s}
 
   main{max-width:560px;margin:0 auto;padding:calc(env(safe-area-inset-top) + 10px) 16px calc(env(safe-area-inset-bottom) + 110px)}
   .topbar{display:flex;align-items:flex-end;justify-content:space-between;margin:8px 4px 14px}
@@ -93,18 +81,18 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
   h1{font-size:34px;line-height:1.1;font-weight:800;letter-spacing:-.03em;margin:2px 0 0}
   .circle{width:38px;height:38px;border-radius:50%;border:0;display:grid;place-items:center;font-size:17px;cursor:pointer}
 
-  .card{border-radius:24px;padding:18px;margin-bottom:14px}
+  .card{border-radius:20px;padding:18px;margin-bottom:12px}
   .card h3{margin:0 0 2px;font-size:20px;font-weight:700;letter-spacing:-.02em}
   .sub{font-size:14px;color:var(--ink3)}
   .label{font-size:13px;font-weight:600;color:var(--ink3);margin:0 0 8px;letter-spacing:.01em}
   .row{display:flex;align-items:center;justify-content:space-between;gap:10px}
   .hidden{display:none!important}
 
-  .btn{border:0;border-radius:16px;padding:16px;font-weight:700;font-size:17px;background:var(--accent);color:var(--accent-ink);width:100%;cursor:pointer;
-    box-shadow:0 8px 20px rgba(10,124,255,.30);transition:transform .12s, opacity .2s}
+  .btn{border:0;border-radius:14px;padding:15px;font-weight:700;font-size:16px;background:var(--accent);color:var(--accent-ink);width:100%;cursor:pointer;
+    box-shadow:0 6px 16px var(--accent-soft);letter-spacing:-.005em}
   .btn:active{transform:scale(.98)}
   .btn:disabled{opacity:.4;box-shadow:none}
-  .btn.soft{background:var(--fill);color:var(--accent);box-shadow:none}
+  .btn.soft{background:var(--accent-soft);color:var(--accent);box-shadow:none}
   .btn.small{width:auto;padding:9px 15px;font-size:15px;border-radius:999px;box-shadow:none}
 
   /* balance pill */
@@ -118,14 +106,16 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
   .amount{border:0;background:none;outline:none;width:100%;min-width:0;text-align:center;font-size:52px;font-weight:800;letter-spacing:-.03em;font-variant-numeric:tabular-nums}
   .amount::placeholder{color:var(--ink3);opacity:.5}
   .chips{display:flex;flex-wrap:wrap;gap:8px;margin:0 0 18px}
-  .chip{border:0;background:var(--fill);padding:10px 14px;border-radius:999px;font-size:15px;font-weight:500;display:inline-flex;gap:6px;align-items:center;cursor:pointer;transition:background .15s, transform .1s}
+  .chip{border:1px solid transparent;background:var(--fill);padding:10px 14px;border-radius:999px;font-size:15px;font-weight:500;display:inline-flex;gap:6px;align-items:center;cursor:pointer;transition:background .15s, transform .1s}
   .chip:active{transform:scale(.96)}
-  .chip.on{background:var(--accent);color:#fff;font-weight:600;box-shadow:0 6px 14px rgba(10,124,255,.28)}
-  .seg{display:flex;background:var(--fill);border-radius:12px;padding:2px;margin:0 0 18px}
+  .chip.on{background:var(--accent);color:var(--accent-ink);font-weight:600;box-shadow:0 4px 12px var(--accent-soft)}
+  .seg{display:flex;background:var(--fill);border-radius:12px;padding:3px;margin:0 0 18px;gap:2px}
   .seg button{flex:1;border:0;background:none;padding:9px 6px;border-radius:10px;font-size:15px;font-weight:600;color:var(--ink2);cursor:pointer;white-space:nowrap}
-  .seg button.on{background:var(--glass-strong);color:var(--ink);box-shadow:0 3px 8px rgba(0,0,0,.12)}
+  .seg button.on{background:var(--accent);color:var(--accent-ink);box-shadow:0 2px 8px var(--accent-soft)}   /* clear in light and dark */
   .more{border:0;background:none;color:var(--accent);font-size:15px;font-weight:600;padding:0;margin:-6px 0 14px;cursor:pointer}
-  .field{width:100%;border:0;background:var(--fill);border-radius:12px;padding:13px 14px;font-size:16px;margin:0 0 14px;outline:none;-webkit-appearance:none}
+  .field{width:100%;border:1px solid transparent;background:var(--fill);border-radius:12px;padding:13px 14px;font-size:16px;margin:0 0 14px;outline:none;-webkit-appearance:none;transition:border-color .15s}
+  .field:focus{border-color:var(--accent)}
+  .field::placeholder{color:var(--ink3)}
   .hint{font-size:14px;color:var(--ink3);text-align:center;margin-top:10px;min-height:18px}
 
   /* lists */
@@ -148,6 +138,11 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
   .track.over .f{background:var(--bad)}
   .circle.spin{animation:spin .8s linear infinite;opacity:.6}
   @keyframes spin{to{transform:rotate(360deg)}}
+  .switchrow{display:flex;align-items:center;justify-content:space-between;background:var(--fill);border-radius:12px;padding:12px 14px;margin:0 0 18px;font-weight:600;cursor:pointer}
+  .switch{appearance:none;-webkit-appearance:none;width:51px;height:31px;border-radius:999px;background:var(--fill2);position:relative;cursor:pointer;transition:background .2s;margin:0;flex:none}
+  .switch::after{content:'';position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.25);transition:transform .2s}
+  .switch:checked{background:var(--accent)}
+  .switch:checked::after{transform:translateX(20px)}
   /* money owed */
   .remind{border-radius:22px;padding:12px 16px;margin-bottom:14px;cursor:pointer}
   .remind .rt{font-weight:700;font-size:14px;margin-bottom:4px}
@@ -221,14 +216,14 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
   .person .r b{color:var(--ink);font-variant-numeric:tabular-nums}
 
   /* tab bar */
-  .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:4px;padding:6px;border-radius:999px;z-index:4}
+  .tabbar{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(env(safe-area-inset-bottom) + 12px);display:flex;gap:4px;padding:6px;border-radius:999px;z-index:4;background:var(--glass-strong)!important;box-shadow:0 10px 30px rgba(0,0,0,.18)!important}
   .tabbar button{border:0;background:none;display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 16px;border-radius:999px;font-size:11px;font-weight:600;color:var(--ink3);cursor:pointer}
   .tabbar button .i{font-size:21px;line-height:1.1;filter:grayscale(1);opacity:.75}
-  .tabbar button.on{background:var(--fill2);color:var(--accent)}
+  .tabbar button.on{background:var(--accent-soft);color:var(--accent)}
   .tabbar button.on .i{filter:none;opacity:1}
 
   /* sheets, toast, tooltip */
-  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.30);opacity:0;pointer-events:none;transition:.25s;z-index:5}
+  .scrim{position:fixed;inset:0;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:.25s;z-index:5}
   .scrim.on{opacity:1;pointer-events:auto}
   .sheet{position:fixed;left:0;right:0;bottom:0;max-width:560px;margin:0 auto;border-radius:28px 28px 0 0;padding:10px 20px calc(env(safe-area-inset-bottom) + 20px);
     transform:translateY(105%);transition:transform .35s cubic-bezier(.2,.9,.2,1);z-index:6;max-height:90vh;overflow:auto;background:var(--glass-strong)}
@@ -248,7 +243,6 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
 </style>
 </head>
 <body>
-<div class="mesh"><i></i><i></i><i></i><i></i></div>
 
 <main>
   <div class="topbar">
@@ -474,7 +468,19 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
     <div class="label">Who uses this phone?</div>
     <div class="seg" id="meSeg"></div>
   </div>
-  <div id="profileBox" class="hidden">
+  <label class="switchrow">
+    <span>☾ Dark mode</span>
+    <input type="checkbox" id="darkSwitch" class="switch">
+  </label>
+  <a class="btn soft" id="sheetLink" target="_blank" rel="noopener" style="display:block;text-align:center;text-decoration:none;margin-bottom:10px">📊 Open spreadsheet</a>
+  <button class="btn soft" id="sLock" style="margin-bottom:10px">Lock app on this phone</button>
+  <button class="btn" id="sSave">Done</button>
+</div>
+
+<div class="sheet glass" id="profileSheet" role="dialog" aria-label="Edit profile">
+  <div class="grab"></div>
+  <h3 style="margin:0 0 14px">Edit profile</h3>
+  <div id="profileBox">
     <p style="font-size:17px;margin:0 0 14px">This phone belongs to <b id="meName"></b>. Your income, budget, individual costs and incoming/outgoing payments are only shown here.</p>
     <div class="label">Payday (day of the month your salary arrives)</div>
     <input class="field" id="pPayday" inputmode="numeric" placeholder="13" autocomplete="off">
@@ -482,10 +488,7 @@ try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t ==
     <div id="pBudgets"></div>
     <p class="sub" style="margin:0 0 14px">Total: <b id="pBudgetTotal">0</b>. Leave a category empty if you don't want a limit for it.</p>
   </div>
-  <button class="btn" id="sSave">Done</button>
-  <div class="label">Appearance</div>
-  <div class="seg" id="themeSeg" style="margin-bottom:14px"></div>
-  <button class="btn soft" id="sLock" style="margin-top:10px">Lock app on this phone</button>
+  <button class="btn" id="pSave">Save</button>
 </div>
 
 <div class="toast glass" id="toast"></div>
@@ -508,6 +511,7 @@ const store = {
 
 let cfg = store.get(LS_KEY, {api:'', pin:'', me:''});
 cfg.api = API_URL;
+const SHEET_URL = 'https://docs.google.com/spreadsheets/d/1TGQ9OurX2EjYUsimrBDUPmZSNpOC4i71X1SuLOszQbw/edit';   // the Google Sheet behind the app
 let data = store.get(CACHE_KEY, null);
 let form = {paidBy:null, category:null, split:null};
 let view = 'add';
@@ -526,19 +530,19 @@ async function api(payload){
   if (j.me && cfg.me !== j.me) { cfg.me = j.me; store.set(LS_KEY, cfg); }   // the password says who this phone belongs to
   return j;
 }
-const APP_VERSION = '2026-12-17.2';   // bump on every change so the ↻ button can pick up a new app version
+const APP_VERSION = '2026-12-17.4';   // bump on every change so the ↻ button can pick up a new app version
 let refreshing = false;
-async function refresh(silent){
+async function refresh(silent, manual){
   if (refreshing) return;                      // ignore extra taps while one refresh is running
   refreshing = true;
   $('refreshBtn').classList.add('spin'); $('refreshBtn').disabled = true;
   try{
-    if (!silent && await newAppVersion()) { toast('Updating the app…'); setTimeout(() => location.reload(), 600); return; }
+    if (manual && await newAppVersion()) { toast('Updating the app…'); setTimeout(() => location.reload(), 600); return; }
     const fresh = await api({action:'list'});
     data = fresh; store.set(CACHE_KEY, data);
     buildForm();                               // categories or names may have changed in Google
     render();
-    if (!silent) toast('Up to date ✓');
+    if (manual) toast('Up to date ✓');
   }catch(e){
     if (/Wrong PIN/.test(e.message)) { cfg.pin = ''; store.set(LS_KEY, cfg); data = null; render(); toast('Password changed – enter the new one'); }
     else if(!silent) toast(e.message);
@@ -983,7 +987,7 @@ function byDue(a, b){ return (a.due || '9999') .localeCompare(b.due || '9999') |
 function renderOwed(){
   const pc = $('profileCard'), priv = !!(data.me && data.profile);
   pc.classList.toggle('hidden', !priv);
-  if (priv) pc.innerHTML = `<div class="row"><h3>👤 ${esc(data.me)}</h3><button class="btn small" onclick="openSettings()">Edit</button></div>
+  if (priv) pc.innerHTML = `<div class="row"><h3>👤 ${esc(data.me)}</h3><button class="btn small" onclick="openProfileEdit()">Edit</button></div>
     <div class="mmline"><span>Payday</span><b>${ordinal(payday())} of each month</b></div>
     <div class="mmline"><span>Budget per pay period</span><b>${data.profile.budget ? money(data.profile.budget) : 'not set'}</b></div>
     <div class="sub" style="margin-top:10px">Only shown on your phone. See how your month is going in Insights.</div>`;
@@ -1143,29 +1147,35 @@ $('settleConfirm').onclick = async () => {
 
 function openSettings(){
   const people = data?.people || [];
-  const priv = !!(data && data.me && data.profile);
   $('meBox').classList.toggle('hidden', !!data?.me);
-  $('profileBox').classList.toggle('hidden', !priv);
-  if (priv) { $('meName').textContent = data.me; $('pPayday').value = data.profile.payday || 13;
-    const b = data.profile.budgets || {};
-    $('pBudgets').innerHTML = data.categories.map(c => `<div class="row" style="gap:10px;align-items:center">
-        <span style="flex:1;font-weight:600">${EMOJI[c]||'💸'} ${esc(c)}</span>
-        <input class="field pb" data-c="${esc(c)}" inputmode="numeric" placeholder="no limit" autocomplete="off" style="flex:1;margin:0 0 8px;text-align:right" value="${b[c] ? Number(b[c]).toLocaleString('en') : ''}">
-      </div>`).join('');
-    budgetTotal(); }
   seg($('meSeg'), people.map(p => [p, esc(p)]), cfg.me, v => { cfg.me = v; });
+  $('darkSwitch').checked = isDark();
+  $('sheetLink').href = SHEET_URL;
   openSheet('settingsSheet');
 }
+function openProfileEdit(){
+  if (!(data && data.me && data.profile)) return openSettings();
+  $('meName').textContent = data.me; $('pPayday').value = data.profile.payday || 13;
+  const b = data.profile.budgets || {};
+  $('pBudgets').innerHTML = data.categories.map(c => `<div class="row" style="gap:10px;align-items:center">
+      <span style="flex:1;font-weight:600">${EMOJI[c]||'💸'} ${esc(c)}</span>
+      <input class="field pb" data-c="${esc(c)}" inputmode="numeric" placeholder="no limit" autocomplete="off" style="flex:1;margin:0 0 8px;text-align:right" value="${b[c] ? Number(b[c]).toLocaleString('en') : ''}">
+    </div>`).join('');
+  budgetTotal();
+  openSheet('profileSheet');
+}
 $('settingsBtn').onclick = openSettings;
-$('sSave').onclick = async () => {
-  if (!data.people.includes(cfg.me)) return toast('Choose your name');
-  if (data.me && data.profile) {
-    $('sSave').disabled = true;
-    try{ data = await api({action:'profile', payday: $('pPayday').value, budgets: readBudgets()}); store.set(CACHE_KEY, data); }
-    catch(e){ return toast(e.message); }
-    finally{ $('sSave').disabled = false; }
-  }
-  store.set(LS_KEY, cfg); form.paidBy = cfg.me; buildForm(); render(); closeSheets(); toast('Saved ✓');
+$('darkSwitch').onchange = () => setTheme($('darkSwitch').checked ? 'dark' : 'light');
+$('sSave').onclick = () => {
+  if (data && !data.me && !data.people.includes(cfg.me)) return toast('Choose your name');
+  store.set(LS_KEY, cfg); if (data) { form.paidBy = data.people.includes(cfg.me) ? cfg.me : form.paidBy; buildForm(); render(); }
+  closeSheets(); toast('Saved ✓');
+};
+$('pSave').onclick = async () => {
+  $('pSave').disabled = true;
+  try{ data = await api({action:'profile', payday: $('pPayday').value, budgets: readBudgets()}); store.set(CACHE_KEY, data); render(); closeSheets(); toast('Saved ✓'); }
+  catch(e){ toast(e.message); }
+  finally{ $('pSave').disabled = false; }
 };
 $('sLock').onclick = () => {
   if (!confirm('Lock SplitBook on this phone? You will need both passwords again.')) return;
@@ -1195,7 +1205,7 @@ $('lockBtn').onclick = async () => {
     $('lockPass').value = '';
     buildForm(); render();
     if (!data.people.includes(cfg.me)) { openSettings(); toast('Connected ✓  Now choose your name'); }
-    else if (data.profile && !data.profile.budget) { openSettings(); toast(`Connected ✓  Hi ${data.me}, set your payday and budget`); }
+    else if (data.profile && !data.profile.budget) { openProfileEdit(); toast(`Connected ✓  Hi ${data.me}, set your payday and budget`); }
   }catch(e){ cfg.pin = ''; toast(/Wrong PIN/.test(e.message) ? 'Wrong password' : e.message); }
   finally{ $('lockBtn').disabled = false; $('lockBtn').textContent = 'Connect'; }
 };
@@ -1213,16 +1223,15 @@ function showTheme(){
   const dark = isDark();
   $('themeBtn').textContent = dark ? '☀︎' : '☾';
   $('themeBtn').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
-  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#0b0b12' : '#eef1f8'));
-  const cur = document.documentElement.dataset.theme || 'auto';
-  seg($('themeSeg'), [['light','☀︎ Light'], ['dark','☾ Dark'], ['auto','Phone setting']], cur, v => setTheme(v));
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#0b0c0f' : '#f3f4f6'));
+  $('darkSwitch').checked = dark;
 }
 $('themeBtn').onclick = () => setTheme(isDark() ? 'light' : 'dark');
 matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', showTheme);
 showTheme();
 
 /* ---------- Misc ---------- */
-$('refreshBtn').onclick = () => refresh(false);
+$('refreshBtn').onclick = () => refresh(false, true);
 let tt; function toast(msg){ $('toast').textContent = msg; $('toast').classList.add('on'); clearTimeout(tt); tt = setTimeout(()=>$('toast').classList.remove('on'), msg.length > 40 ? 5000 : 2400); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && cfg.gate && cfg.pin) refresh(true); });
 
