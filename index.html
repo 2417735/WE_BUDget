@@ -14,6 +14,8 @@
 <link rel="icon" type="image/svg+xml" href="favicon.svg">
 <link rel="icon" type="image/png" sizes="32x32" href="favicon-32.png">
 <link rel="manifest" href="manifest.json">
+<script>/* light / dark choice saved on this phone (no choice = follow the phone) */
+try{ const t = localStorage.getItem('splitbook.theme'); if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t; }catch(_){}</script>
 <style>
   :root{
     color-scheme: light;
@@ -32,7 +34,7 @@
     --blob1:#9ec5ff; --blob2:#ffc7a8; --blob3:#c8b6ff; --blob4:#a8f0dc;
   }
   @media (prefers-color-scheme: dark){
-    :root{
+    :root:not([data-theme=light]){
       color-scheme: dark;
       --bg:#07070c;
       --glass: rgba(30,30,40,.55);
@@ -48,6 +50,23 @@
       --shadow: 0 10px 30px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.06) inset;
       --blob1:#1d3f8f; --blob2:#7a2f1c; --blob3:#3c2a7a; --blob4:#0f5a4a;
     }
+  }
+  /* dark mode chosen with the ☾ button */
+  :root[data-theme=dark]{
+      color-scheme: dark;
+      --bg:#07070c;
+      --glass: rgba(30,30,40,.55);
+      --glass-strong: rgba(36,36,48,.82);
+      --glass-line: rgba(255,255,255,.10);
+      --hair: rgba(255,255,255,.10);
+      --ink:#f5f5f7; --ink2:#ebebf5bf; --ink3:#ebebf599;
+      --fill: rgba(118,118,128,.24); --fill2: rgba(118,118,128,.36);
+      --accent:#3d9bff;
+      --good:#3ccf7c; --bad:#ff6b6e;
+      --s1:#338ced; --s2:#e76624;
+      --bar:#3d9bff; --bar-dim: rgba(61,155,255,.30);
+      --shadow: 0 10px 30px rgba(0,0,0,.45), 0 1px 0 rgba(255,255,255,.06) inset;
+      --blob1:#1d3f8f; --blob2:#7a2f1c; --blob3:#3c2a7a; --blob4:#0f5a4a;
   }
   *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
   html,body{margin:0;min-height:100%;background:var(--bg);color:var(--ink);
@@ -127,6 +146,8 @@
   .mmline{display:flex;justify-content:space-between;font-size:14px;color:var(--ink2);margin-top:10px}
   .mmline b{color:var(--ink);font-variant-numeric:tabular-nums}
   .track.over .f{background:var(--bad)}
+  .circle.spin{animation:spin .8s linear infinite;opacity:.6}
+  @keyframes spin{to{transform:rotate(360deg)}}
   /* money owed */
   .remind{border-radius:22px;padding:12px 16px;margin-bottom:14px;cursor:pointer}
   .remind .rt{font-weight:700;font-size:14px;margin-bottom:4px}
@@ -236,6 +257,7 @@
       <h1 id="pageTitle">Add expense</h1>
     </div>
     <div style="display:flex;gap:8px">
+      <button class="circle glass" id="themeBtn" aria-label="Dark or light mode">☾</button>
       <button class="circle glass" id="refreshBtn" aria-label="Refresh">↻</button>
       <button class="circle glass" id="settingsBtn" aria-label="Settings">⚙︎</button>
     </div>
@@ -361,18 +383,23 @@
     <!-- ============ MONEY OWED ============ -->
     <div data-view="owed" class="hidden fadein">
       <section class="card glass hidden" id="profileCard"></section>
-      <div class="label" style="margin:4px 4px 8px">Money owed</div>
+      <section class="card glass hidden" id="incCard">
+        <div class="row"><h3>💼 Income</h3><button class="btn small" id="incAddBtn">＋ Add</button></div>
+        <div class="sub" id="incSub"></div>
+        <div class="list" id="incList" style="margin-top:6px"></div>
+      </section>
+      <div class="label" style="margin:4px 4px 8px">Incoming &amp; outgoing payments</div>
       <div class="owedadd">
-        <button class="btn" id="owedAddIn">＋ Owed to me</button>
-        <button class="btn soft" id="owedAddOut">＋ I owe</button>
+        <button class="btn" id="owedAddIn">＋ Incoming</button>
+        <button class="btn soft" id="owedAddOut">＋ Outgoing</button>
       </div>
       <div class="card glass hidden" id="owedSetup"></div>
       <section class="card glass">
-        <div class="row"><h3>Owed to me</h3><span class="sub" id="owedInSum"></span></div>
+        <div class="row"><h3>📥 Incoming</h3><span class="sub" id="owedInSum"></span></div>
         <div class="list" id="owedInList" style="margin-top:6px"></div>
       </section>
       <section class="card glass">
-        <div class="row"><h3>I owe</h3><span class="sub" id="owedOutSum"></span></div>
+        <div class="row"><h3>📤 Outgoing</h3><span class="sub" id="owedOutSum"></span></div>
         <div class="list" id="owedOutList" style="margin-top:6px"></div>
       </section>
       <section class="card glass">
@@ -410,9 +437,9 @@
   <button class="btn" id="settleConfirm">Record transfer</button>
 </div>
 
-<div class="sheet glass" id="owedSheet" role="dialog" aria-label="Money owed">
+<div class="sheet glass" id="owedSheet" role="dialog" aria-label="Incoming or outgoing payment">
   <div class="grab"></div>
-  <h3 style="margin:0 0 14px">Money owed</h3>
+  <h3 style="margin:0 0 14px">Incoming or outgoing</h3>
   <div class="seg" id="owedDirSeg"></div>
   <div class="label" id="owedPersonLabel">Who?</div>
   <input class="field" id="owedPerson" placeholder="Friend's name" autocomplete="off">
@@ -425,6 +452,21 @@
   <button class="btn" id="owedSave">Save</button>
 </div>
 
+<div class="sheet glass" id="incSheet" role="dialog" aria-label="Income">
+  <div class="grab"></div>
+  <h3 style="margin:0 0 14px">Income</h3>
+  <div class="label">Where is it from?</div>
+  <div class="chips" id="incSrc"></div>
+  <input class="field hidden" id="incOther" placeholder="e.g. part-time job, refund" autocomplete="off" style="margin-top:10px">
+  <div class="label">Amount</div>
+  <input class="field" id="incAmount" inputmode="decimal" placeholder="0" autocomplete="off">
+  <div class="label">Date</div>
+  <input class="field" type="date" id="incDate">
+  <div class="label">Note (optional)</div>
+  <input class="field" id="incNote" placeholder="e.g. December salary">
+  <button class="btn" id="incSave">Save</button>
+</div>
+
 <div class="sheet glass" id="settingsSheet" role="dialog" aria-label="Settings">
   <div class="grab"></div>
   <h3 style="margin:0 0 14px">Settings</h3>
@@ -433,13 +475,16 @@
     <div class="seg" id="meSeg"></div>
   </div>
   <div id="profileBox" class="hidden">
-    <p style="font-size:17px;margin:0 0 14px">This phone belongs to <b id="meName"></b>. Your salary, budget, individual costs and money owed are only shown here.</p>
-    <div class="label">Monthly salary / income</div>
-    <input class="field" id="pSalary" inputmode="decimal" placeholder="0" autocomplete="off">
-    <div class="label">Monthly budget (what you want to spend at most)</div>
-    <input class="field" id="pBudget" inputmode="decimal" placeholder="0" autocomplete="off">
+    <p style="font-size:17px;margin:0 0 14px">This phone belongs to <b id="meName"></b>. Your income, budget, individual costs and incoming/outgoing payments are only shown here.</p>
+    <div class="label">Payday (day of the month your salary arrives)</div>
+    <input class="field" id="pPayday" inputmode="numeric" placeholder="13" autocomplete="off">
+    <div class="label">Monthly budget per category (fixed – from one payday to the next)</div>
+    <div id="pBudgets"></div>
+    <p class="sub" style="margin:0 0 14px">Total: <b id="pBudgetTotal">0</b>. Leave a category empty if you don't want a limit for it.</p>
   </div>
   <button class="btn" id="sSave">Done</button>
+  <div class="label">Appearance</div>
+  <div class="seg" id="themeSeg" style="margin-bottom:14px"></div>
   <button class="btn soft" id="sLock" style="margin-top:10px">Lock app on this phone</button>
 </div>
 
@@ -473,7 +518,7 @@ let owedDir = 'in';
 /* ---------- API ---------- */
 async function api(payload){
   let res, j;
-  try { res = await fetch(cfg.api, {method:'POST', body: JSON.stringify({...payload, pin: cfg.pin})}); }
+  try { res = await fetch(cfg.api, {method:'POST', cache:'no-store', body: JSON.stringify({...payload, pin: cfg.pin})}); }
   catch(_) { throw new Error("Can't reach Google – check your internet"); }
   try { j = await res.json(); }
   catch(_) { throw new Error('Google sent an error page – check the Apps Script deployment'); }
@@ -481,19 +526,33 @@ async function api(payload){
   if (j.me && cfg.me !== j.me) { cfg.me = j.me; store.set(LS_KEY, cfg); }   // the password says who this phone belongs to
   return j;
 }
+const APP_VERSION = '2026-12-17.2';   // bump on every change so the ↻ button can pick up a new app version
+let refreshing = false;
 async function refresh(silent){
+  if (refreshing) return;                      // ignore extra taps while one refresh is running
+  refreshing = true;
+  $('refreshBtn').classList.add('spin'); $('refreshBtn').disabled = true;
   try{
-    $('refreshBtn').style.opacity = .4;
+    if (!silent && await newAppVersion()) { toast('Updating the app…'); setTimeout(() => location.reload(), 600); return; }
     const fresh = await api({action:'list'});
-    const first = !data;
     data = fresh; store.set(CACHE_KEY, data);
-    if (first) buildForm();
+    buildForm();                               // categories or names may have changed in Google
     render();
+    if (!silent) toast('Up to date ✓');
   }catch(e){
     if (/Wrong PIN/.test(e.message)) { cfg.pin = ''; store.set(LS_KEY, cfg); data = null; render(); toast('Password changed – enter the new one'); }
     else if(!silent) toast(e.message);
   }
-  finally{ $('refreshBtn').style.opacity = 1; }
+  finally{ refreshing = false; $('refreshBtn').classList.remove('spin'); $('refreshBtn').disabled = false; }
+}
+// Checks GitHub for a newer copy of this page, skipping the phone's cache.
+async function newAppVersion(){
+  try{
+    const res = await fetch(location.pathname + '?v=' + Date.now(), {cache:'no-store'});
+    if (!res.ok) return false;
+    const m = (await res.text()).match(/APP_VERSION = '([^']+)'/);
+    return !!m && m[1] !== APP_VERSION;
+  }catch(_){ return false; }
 }
 
 /* ---------- Helpers ---------- */
@@ -583,7 +642,11 @@ $('amount').addEventListener('input', () => {
   updateHint();
 });
 $('amount').addEventListener('keydown', e => { if (e.key === 'Enter') $('amount').blur(); });
-['pSalary','pBudget'].forEach(id => $(id).addEventListener('input', () => {
+function readBudgets(){ const o = {}; document.querySelectorAll('#pBudgets .pb').forEach(i => { const v = Number(i.value.replace(/[^0-9]/g,'')); if (v) o[i.dataset.c] = v; }); return o; }
+function budgetTotal(){ $('pBudgetTotal').textContent = money(Object.values(readBudgets()).reduce((a,b)=>a+b, 0)); }
+$('pBudgets').addEventListener('input', ev => { const i = ev.target.closest('.pb'); if (!i) return;
+  const raw = i.value.replace(/[^0-9]/g,''); i.value = raw ? Number(raw).toLocaleString('en') : ''; budgetTotal(); });
+['incAmount'].forEach(id => $(id).addEventListener('input', () => {
   const raw = $(id).value.replace(/[^0-9]/g,''); $(id).value = raw ? Number(raw).toLocaleString('en') : '';
 }));
 $('moreBtn').onclick = () => $('moreBox').classList.toggle('hidden');
@@ -732,18 +795,20 @@ function renderMyMonth(items, isCur){
   const box = $('myMonth');
   box.classList.toggle('hidden', !data.profile || !data.me);
   if (!data.profile || !data.me) return;
-  const {salary, budget} = data.profile;
-  const spent = round(items.reduce((s,e) => s + realCost(e, data.me), 0));
+  const {budget} = data.profile;
+  const per = periodOf(isCur ? currentPeriodYm() : insMonth);
+  const salary = Array.isArray(data.income) ? sum(data.income.filter(i => i.owner === data.me && inPeriod(i.date, per))) : data.profile.salary;
+  const spent = round(data.expenses.filter(e => inPeriod(e.date, per)).reduce((s,e) => s + realCost(e, data.me), 0));
   if (!salary && !budget) {
-    box.innerHTML = `<h3>My month</h3><div class="sub">Add your salary and budget to see what's left each month.</div>
-      <button class="btn small" style="margin-top:12px" onclick="openSettings()">Set up</button>`;
+    box.innerHTML = `<h3>My pay period</h3><div class="sub">${per.label}. Add your salary in Profile and set a budget to see what's left.</div>
+      <button class="btn small" style="margin-top:12px" onclick="$('tabbar').querySelector('[data-tab=owed]').click()">Go to Profile</button>`;
     return;
   }
   const left = salary - spent;
   const open = (data.owed || []).filter(o => o.owner === data.me && o.status !== 'paid');
   const comingIn = sum(open.filter(o => o.dir === 'in')), toPay = sum(open.filter(o => o.dir === 'out'));
   const used = budget ? spent / budget : 0;
-  box.innerHTML = `<div class="row"><h3>My month</h3><span class="sub">only on your phone</span></div>
+  box.innerHTML = `<div class="row"><h3>My pay period</h3><span class="sub">${per.label}</span></div>
     <div class="mm">
       <div><div class="k">Income</div><div class="v">${short(salary)}</div></div>
       <div><div class="k">I spent</div><div class="v">${short(spent)}</div></div>
@@ -751,7 +816,22 @@ function renderMyMonth(items, isCur){
     </div>
     ${budget ? `<div class="mmline"><span>Budget ${money(budget)}</span><b>${Math.round(used*100)}% used${used > 1 ? ' – over by ' + money(round(spent - budget)) : isCur ? ' · ' + money(round(budget - spent)) + ' left' : ''}</b></div>
     <div class="track ${used > 1 ? 'over' : ''}"><div class="f" style="width:${Math.min(100, used*100)}%"></div></div>` : ''}
-    ${comingIn || toPay ? `<div class="mmline"><span>Owed: coming in ${money(comingIn)}</span><b>to pay ${money(toPay)}</b></div>` : ''}`;
+    ${catBudgetHTML(per)}
+    ${isCur ? `<div class="mmline"><span>Next payday</span><b>in ${Math.round((parseD(per.end) - parseD(today())) / 864e5) + 1} days</b></div>` : ''}
+    ${comingIn || toPay ? `<div class="mmline"><span>Incoming ${money(comingIn)}</span><b>Outgoing ${money(toPay)}</b></div>` : ''}`;
+}
+
+function catBudgetHTML(per){
+  const b = data.profile.budgets || {}, cats = data.categories.filter(c => b[c] > 0);
+  if (!cats.length) return '';
+  const mine = data.expenses.filter(e => inPeriod(e.date, per));
+  const rows = cats.map(c => ({c, cap: b[c], v: round(mine.filter(e => e.category === c).reduce((s,e) => s + realCost(e, data.me), 0))}));
+  const over = rows.filter(r => r.v > r.cap);
+  return `<div class="mmline" style="margin-top:16px"><span style="font-weight:700;color:var(--ink)">By category</span>
+      <b style="color:var(${over.length ? '--bad' : '--good'})">${over.length ? over.length + ' over budget' : 'All on budget ✓'}</b></div>`
+    + rows.map(r => `<div class="hbar" style="margin:10px 0" data-tip="${esc(r.c)}: ${money(r.v)} of ${money(r.cap)}">
+      <div class="top"><span>${EMOJI[r.c]||'💸'} ${esc(r.c)}</span><b ${r.v > r.cap ? 'class="late"' : ''}>${short(r.v)} / ${short(r.cap)}<em>${r.v > r.cap ? 'over ' + short(r.v - r.cap) : short(r.cap - r.v) + ' left'}</em></b></div>
+      <div class="track ${r.v > r.cap ? 'over' : ''}"><div class="f" style="width:${Math.min(100, r.v / r.cap * 100)}%"></div></div></div>`).join('');
 }
 
 function renderCompare(){
@@ -904,21 +984,22 @@ function renderOwed(){
   const pc = $('profileCard'), priv = !!(data.me && data.profile);
   pc.classList.toggle('hidden', !priv);
   if (priv) pc.innerHTML = `<div class="row"><h3>👤 ${esc(data.me)}</h3><button class="btn small" onclick="openSettings()">Edit</button></div>
-    <div class="mmline"><span>Monthly salary / income</span><b>${data.profile.salary ? money(data.profile.salary) : 'not set'}</b></div>
-    <div class="mmline"><span>Monthly budget</span><b>${data.profile.budget ? money(data.profile.budget) : 'not set'}</b></div>
+    <div class="mmline"><span>Payday</span><b>${ordinal(payday())} of each month</b></div>
+    <div class="mmline"><span>Budget per pay period</span><b>${data.profile.budget ? money(data.profile.budget) : 'not set'}</b></div>
     <div class="sub" style="margin-top:10px">Only shown on your phone. See how your month is going in Insights.</div>`;
   const setup = $('owedSetup');
   setup.classList.toggle('hidden', owedReady() && !!cfg.me);
   setup.innerHTML = !cfg.me ? `<div class="sub">Choose your name in Settings ⚙︎ first, so your list stays yours.</div>`
-    : `<h3>One more step in Google</h3><div class="sub">The Google script needs the "Money owed" add-on before this list can save. Paste the new <b>Code.gs</b> into Apps Script, run <b>setup</b> once, then deploy a new version.</div>`;
+    : `<h3>One more step in Google</h3><div class="sub">The Google script needs the update before these lists can save. Paste the new <b>Code.gs</b> into Apps Script, run <b>setup</b> once, then deploy a new version.</div>`;
+  renderIncome();
   $('owedAddIn').disabled = $('owedAddOut').disabled = !owedReady() || !cfg.me;
   const mine = myOwed(), open = mine.filter(o => o.status !== 'paid');
   const ins = open.filter(o => o.dir === 'in').sort(byDue), outs = open.filter(o => o.dir === 'out').sort(byDue);
   const done = mine.filter(o => o.status === 'paid').sort((a,b) => String(b.paidOn).localeCompare(String(a.paidOn))).slice(0, 15);
   $('owedInSum').textContent = ins.length ? money(sum(ins)) : '';
   $('owedOutSum').textContent = outs.length ? money(sum(outs)) : '';
-  $('owedInList').innerHTML = ins.length ? ins.map(owedHTML).join('') : `<div class="empty">Nobody owes you right now</div>`;
-  $('owedOutList').innerHTML = outs.length ? outs.map(owedHTML).join('') : `<div class="empty">You don't owe anyone 🎉</div>`;
+  $('owedInList').innerHTML = ins.length ? ins.map(owedHTML).join('') : `<div class="empty">No incoming payments</div>`;
+  $('owedOutList').innerHTML = outs.length ? outs.map(owedHTML).join('') : `<div class="empty">No outgoing payments 🎉</div>`;
   const myInd = inMonth(today().slice(0,7)).filter(e => e.split === 'personal' && e.paidBy === cfg.me).sort((a,b)=> b.date.localeCompare(a.date) || b.created - a.created);
   $('myIndSum').textContent = myInd.length ? money(sum(myInd)) : '';
   $('myIndList').innerHTML = myInd.length ? myInd.map(e => itemHTML(e, true)).join('') : `<div class="empty">No individual costs this month</div>`;
@@ -926,13 +1007,13 @@ function renderOwed(){
   // reminder banner on the Add screen: late, or due in the next 3 days
   const soon = open.filter(o => { const d = daysUntil(o.due); return d !== null && d <= 3; }).sort(byDue);
   $('owedRemind').classList.toggle('hidden', !soon.length);
-  $('owedRemind').innerHTML = soon.length ? `<div class="rt">🔔 Money reminders</div>` + soon.slice(0, 4).map(o =>
+  $('owedRemind').innerHTML = soon.length ? `<div class="rt">🔔 Payment reminders</div>` + soon.slice(0, 4).map(o =>
     `<div class="rl"><span>${o.dir === 'in' ? esc(o.person) + ' pays you' : 'You pay ' + esc(o.person)} · ${dueText(o)}</span><b>${money(o.amount)}</b></div>`).join('')
     + (soon.length > 4 ? `<div class="rl"><span>+ ${soon.length - 4} more</span></div>` : '') : '';
 }
 function openOwed(dir){
   owedDir = dir;
-  seg($('owedDirSeg'), [['in','Someone owes me'], ['out','I owe someone']], owedDir, v => { owedDir = v; owedLabel(); });
+  seg($('owedDirSeg'), [['in','📥 Incoming'], ['out','📤 Outgoing']], owedDir, v => { owedDir = v; owedLabel(); });
   owedLabel();
   $('owedPerson').value = ''; $('owedAmount').value = ''; $('owedDue').value = ''; $('owedNote').value = '';
   openSheet('owedSheet'); setTimeout(() => $('owedPerson').focus(), 300);
@@ -963,6 +1044,66 @@ async function owedDelete(id){
   const o = myOwed().find(x => x.id === id); if (!o) return;
   if (!confirm(`Delete ${money(o.amount)} – ${o.person}?`)) return;
   try{ data = await api({action:'owedDelete', id}); store.set(CACHE_KEY, data); render(); toast('Deleted'); }catch(e){ toast(e.message); }
+}
+
+/* ---------- Pay periods: your own month runs from payday to the day before the next payday ---------- */
+function payday(){ return Math.min(31, Math.max(1, Number(data?.profile?.payday) || 13)); }
+function ordinal(n){ return n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th'); }
+function periodStart(ym){ return ym + '-' + String(Math.min(payday(), daysIn(ym))).padStart(2,'0'); }
+function periodOf(ym){   // the pay period that starts on payday in month ym
+  const start = periodStart(ym), next = parseD(periodStart(addMonths(ym, 1))); next.setDate(next.getDate() - 1);
+  return {start, end: iso(next), label: fmtDate(start) + ' – ' + fmtDate(iso(next))};
+}
+function currentPeriodYm(){ const t = today(), ym = t.slice(0,7); return t >= periodStart(ym) ? ym : addMonths(ym, -1); }
+function inPeriod(d, per){ d = String(d).slice(0,10); return d >= per.start && d <= per.end; }
+
+/* ---------- Money in (salary changes every month, so each one is its own entry) ---------- */
+const INC_SRC = ['Salary', 'Side job', 'Gift', 'Other'];
+let incSrc = 'Salary';
+function myIncome(){ return (data.income || []).filter(i => i.owner === cfg.me); }
+function renderIncome(){
+  const ok = Array.isArray(data.income) && !!data.me;
+  $('incCard').classList.toggle('hidden', !ok);
+  if (!ok) return;
+  const cym = currentPeriodYm(), per = periodOf(cym), prevPer = periodOf(addMonths(cym, -1));
+  const mine = myIncome(), thisM = mine.filter(i => inPeriod(i.date, per)).sort((a,b) => b.date.localeCompare(a.date));
+  const prevTotal = sum(mine.filter(i => inPeriod(i.date, prevPer)));
+  $('incSub').textContent = `This pay period (${per.label}): ${money(sum(thisM))}` + (prevTotal ? ` · last one: ${money(prevTotal)}` : '');
+  $('incList').innerHTML = thisM.length ? thisM.map(i => `<div class="item">
+      <div class="ico">${i.source === 'Salary' ? '💼' : i.source === 'Gift' ? '🎁' : i.source === 'Side job' ? '🛠️' : '💰'}</div>
+      <div class="main"><div class="title">${esc(i.source)}</div><div class="meta">${fmtDate(i.date)}${i.note ? ' · ' + esc(i.note) : ''}</div></div>
+      <div class="amt in">${money(i.amount)}</div>
+      <button class="del" aria-label="Delete" onclick="incDelete('${esc(i.id)}')">×</button>
+    </div>`).join('') : `<div class="empty">No income yet this pay period. Add your salary when it arrives on the ${ordinal(payday())}.</div>`;
+}
+function lastOf(src){ return myIncome().filter(i => i.source === src).sort((a,b) => b.date.localeCompare(a.date) || b.created - a.created)[0]; }
+function pickSrc(v){
+  incSrc = v;
+  $('incSrc').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x.dataset.v === v));
+  $('incOther').classList.toggle('hidden', v !== 'Other');
+  const last = v !== 'Other' && lastOf(v);   // start from last time's amount – just change it if this month is different
+  $('incAmount').value = last ? Number(last.amount).toLocaleString('en') : '';
+}
+$('incAddBtn').onclick = () => {
+  $('incSrc').innerHTML = INC_SRC.map(c => `<button type="button" class="chip" data-v="${c}">${c}</button>`).join('');
+  $('incSrc').onclick = (ev) => { const b = ev.target.closest('.chip'); if (b) pickSrc(b.dataset.v); };
+  $('incOther').value = ''; $('incNote').value = ''; $('incDate').value = today();
+  pickSrc('Salary'); openSheet('incSheet');
+};
+$('incSave').onclick = async () => {
+  const amount = parseFloat(String($('incAmount').value).replace(/[^0-9.]/g,''));
+  const source = incSrc === 'Other' ? ($('incOther').value.trim() || 'Other') : incSrc;
+  if (!(amount > 0)) return toast('Enter an amount');
+  $('incSave').disabled = true;
+  try{ data = await api({action:'incomeAdd', source, amount, date: $('incDate').value || today(), note: $('incNote').value.trim()});
+    store.set(CACHE_KEY, data); closeSheets(); render(); toast(`Saved ✓  ${money(amount)} · ${source}`); }
+  catch(e){ toast(e.message); }
+  finally{ $('incSave').disabled = false; }
+};
+async function incDelete(id){
+  const i = myIncome().find(x => x.id === id); if (!i) return;
+  if (!confirm(`Delete ${money(i.amount)} – ${i.source}?`)) return;
+  try{ data = await api({action:'incomeDelete', id}); store.set(CACHE_KEY, data); render(); toast('Deleted'); }catch(e){ toast(e.message); }
 }
 
 /* ---------- Delete ---------- */
@@ -1005,7 +1146,13 @@ function openSettings(){
   const priv = !!(data && data.me && data.profile);
   $('meBox').classList.toggle('hidden', !!data?.me);
   $('profileBox').classList.toggle('hidden', !priv);
-  if (priv) { $('meName').textContent = data.me; $('pSalary').value = data.profile.salary || ''; $('pBudget').value = data.profile.budget || ''; }
+  if (priv) { $('meName').textContent = data.me; $('pPayday').value = data.profile.payday || 13;
+    const b = data.profile.budgets || {};
+    $('pBudgets').innerHTML = data.categories.map(c => `<div class="row" style="gap:10px;align-items:center">
+        <span style="flex:1;font-weight:600">${EMOJI[c]||'💸'} ${esc(c)}</span>
+        <input class="field pb" data-c="${esc(c)}" inputmode="numeric" placeholder="no limit" autocomplete="off" style="flex:1;margin:0 0 8px;text-align:right" value="${b[c] ? Number(b[c]).toLocaleString('en') : ''}">
+      </div>`).join('');
+    budgetTotal(); }
   seg($('meSeg'), people.map(p => [p, esc(p)]), cfg.me, v => { cfg.me = v; });
   openSheet('settingsSheet');
 }
@@ -1014,7 +1161,7 @@ $('sSave').onclick = async () => {
   if (!data.people.includes(cfg.me)) return toast('Choose your name');
   if (data.me && data.profile) {
     $('sSave').disabled = true;
-    try{ data = await api({action:'profile', salary: $('pSalary').value, budget: $('pBudget').value}); store.set(CACHE_KEY, data); }
+    try{ data = await api({action:'profile', payday: $('pPayday').value, budgets: readBudgets()}); store.set(CACHE_KEY, data); }
     catch(e){ return toast(e.message); }
     finally{ $('sSave').disabled = false; }
   }
@@ -1048,11 +1195,31 @@ $('lockBtn').onclick = async () => {
     $('lockPass').value = '';
     buildForm(); render();
     if (!data.people.includes(cfg.me)) { openSettings(); toast('Connected ✓  Now choose your name'); }
-    else if (data.profile && !data.profile.salary && !data.profile.budget) { openSettings(); toast(`Connected ✓  Hi ${data.me}, set your salary and budget`); }
+    else if (data.profile && !data.profile.budget) { openSettings(); toast(`Connected ✓  Hi ${data.me}, set your payday and budget`); }
   }catch(e){ cfg.pin = ''; toast(/Wrong PIN/.test(e.message) ? 'Wrong password' : e.message); }
   finally{ $('lockBtn').disabled = false; $('lockBtn').textContent = 'Connect'; }
 };
 $('lockPass').addEventListener('keydown', e => { if (e.key === 'Enter') $('lockBtn').click(); });
+
+/* ---------- Dark / light mode ---------- */
+const THEME_KEY = 'splitbook.theme';
+function isDark(){ const t = document.documentElement.dataset.theme; return t ? t === 'dark' : matchMedia('(prefers-color-scheme: dark)').matches; }
+function setTheme(t){   // 'dark', 'light' or 'auto' (follow the phone)
+  if (t === 'auto') { delete document.documentElement.dataset.theme; try{ localStorage.removeItem(THEME_KEY); }catch(_){} }
+  else { document.documentElement.dataset.theme = t; try{ localStorage.setItem(THEME_KEY, t); }catch(_){} }
+  showTheme();
+}
+function showTheme(){
+  const dark = isDark();
+  $('themeBtn').textContent = dark ? '☀︎' : '☾';
+  $('themeBtn').setAttribute('aria-label', dark ? 'Switch to light mode' : 'Switch to dark mode');
+  document.querySelectorAll('meta[name="theme-color"]').forEach(m => m.setAttribute('content', dark ? '#0b0b12' : '#eef1f8'));
+  const cur = document.documentElement.dataset.theme || 'auto';
+  seg($('themeSeg'), [['light','☀︎ Light'], ['dark','☾ Dark'], ['auto','Phone setting']], cur, v => setTheme(v));
+}
+$('themeBtn').onclick = () => setTheme(isDark() ? 'light' : 'dark');
+matchMedia('(prefers-color-scheme: dark)').addEventListener?.('change', showTheme);
+showTheme();
 
 /* ---------- Misc ---------- */
 $('refreshBtn').onclick = () => refresh(false);
