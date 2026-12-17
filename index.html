@@ -119,6 +119,13 @@
   .del{border:0;background:none;color:var(--ink3);font-size:20px;padding:2px 4px;cursor:pointer}
   .tag{font-size:11px;font-weight:700;padding:2px 7px;border-radius:6px;background:var(--fill);color:var(--ink2);margin-left:4px}
   .empty{text-align:center;color:var(--ink3);padding:22px 0;font-size:15px}
+  /* my month */
+  .mm{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-top:10px}
+  .mm .k{font-size:12px;font-weight:600;color:var(--ink3)}
+  .mm .v{font-size:18px;font-weight:800;font-variant-numeric:tabular-nums;letter-spacing:-.01em}
+  .mmline{display:flex;justify-content:space-between;font-size:14px;color:var(--ink2);margin-top:10px}
+  .mmline b{color:var(--ink);font-variant-numeric:tabular-nums}
+  .track.over .f{background:var(--bad)}
   /* money owed */
   .remind{border-radius:22px;padding:12px 16px;margin-bottom:14px;cursor:pointer}
   .remind .rt{font-weight:700;font-size:14px;margin-bottom:4px}
@@ -295,6 +302,7 @@
         <b id="monthName"></b>
         <button class="circle glass" id="nextM" aria-label="Next month">›</button>
       </div>
+      <section class="card glass hidden" id="myMonth"></section>
 
       <section class="card glass">
         <div class="label" id="heroLabel">Spent this month</div>
@@ -322,7 +330,7 @@
 
       <section class="card glass">
         <h3>Personal costs</h3>
-        <div class="sub">What each person really spent: half of shared costs + their individual costs</div>
+        <div class="sub" id="peopleSub">What each person really spent: half of shared costs + their individual costs</div>
         <div class="people" id="people"></div>
         <div style="margin-top:16px" class="label">Real cost by category</div>
         <div class="legend" id="personLegend"></div>
@@ -412,8 +420,17 @@
 <div class="sheet glass" id="settingsSheet" role="dialog" aria-label="Settings">
   <div class="grab"></div>
   <h3 style="margin:0 0 14px">Settings</h3>
-  <div class="label">Who uses this phone?</div>
-  <div class="seg" id="meSeg"></div>
+  <div id="meBox">
+    <div class="label">Who uses this phone?</div>
+    <div class="seg" id="meSeg"></div>
+  </div>
+  <div id="profileBox" class="hidden">
+    <p style="font-size:17px;margin:0 0 14px">This phone belongs to <b id="meName"></b>. Your salary, budget, individual costs and money owed are only shown here.</p>
+    <div class="label">Monthly salary / income</div>
+    <input class="field" id="pSalary" inputmode="decimal" placeholder="0" autocomplete="off">
+    <div class="label">Monthly budget (what you want to spend at most)</div>
+    <input class="field" id="pBudget" inputmode="decimal" placeholder="0" autocomplete="off">
+  </div>
   <button class="btn" id="sSave">Done</button>
   <button class="btn soft" id="sLock" style="margin-top:10px">Lock app on this phone</button>
 </div>
@@ -453,6 +470,7 @@ async function api(payload){
   try { j = await res.json(); }
   catch(_) { throw new Error('Google sent an error page – check the Apps Script deployment'); }
   if (!j.ok) throw new Error(j.error || 'Request failed');
+  if (j.me && cfg.me !== j.me) { cfg.me = j.me; store.set(LS_KEY, cfg); }   // the password says who this phone belongs to
   return j;
 }
 async function refresh(silent){
@@ -526,7 +544,7 @@ function buildForm(){
   $('catChips').innerHTML = data.categories.map(c => `<button type="button" class="chip ${c===form.category?'on':''}" data-v="${esc(c)}">${EMOJI[c]||'💸'} ${esc(c)}</button>`).join('');
   $('catChips').onclick = (ev) => { const b = ev.target.closest('.chip'); if (!b) return;
     form.category = b.dataset.v; $('catChips').querySelectorAll('.chip').forEach(x => x.classList.toggle('on', x === b));
-    if (form.category === 'Personal') { form.split = 'personal'; drawSplit(); }
+    if (form.category === 'Personal') { form.split = 'personal'; if (data.me) form.paidBy = data.me; buildForm(); }
     updateHint(); };
   drawSplit();
   if (!$('date').value) $('date').value = today();
@@ -537,7 +555,8 @@ function drawSplit(){
   const opts = [['split','Split 50/50'], ['personal','Individual']];
   if (other) opts.push(['full', 'For ' + esc(other)]);
   if (form.split === 'full' && !other) form.split = null;
-  seg($('splitSeg'), opts, form.split, v => form.split = v);
+  seg($('splitSeg'), opts, form.split, v => { form.split = v;
+    if (v === 'personal' && data.me && form.paidBy !== data.me) { form.paidBy = data.me; buildForm(); } });  // individual costs are always your own
 }
 function readAmount(){ return parseFloat(String($('amount').value).replace(/[^0-9.]/g,'')); }
 function updateHint(){
@@ -556,6 +575,9 @@ $('amount').addEventListener('input', () => {
   updateHint();
 });
 $('amount').addEventListener('keydown', e => { if (e.key === 'Enter') $('amount').blur(); });
+['pSalary','pBudget'].forEach(id => $(id).addEventListener('input', () => {
+  const raw = $(id).value.replace(/[^0-9]/g,''); $(id).value = raw ? Number(raw).toLocaleString('en') : '';
+}));
 $('moreBtn').onclick = () => $('moreBox').classList.toggle('hidden');
 
 $('saveBtn').onclick = async () => {
@@ -664,8 +686,13 @@ function renderInsights(){
       <div class="track ${v ? '' : 'zero'}"><div class="f" style="width:${v/maxC*100}%"></div></div></div>`;
   }).join('');
 
-  // personal costs
-  const P = data.people.map((p, i) => {
+  renderMyMonth(items, isCur);
+
+  // personal costs (with private mode, only your own: the other person's individual costs aren't on this phone)
+  const shown = data.me ? [data.me] : data.people;
+  $('peopleSub').textContent = data.me ? 'What you really spent: half of shared costs + your individual costs'
+    : 'What each person really spent: half of shared costs + their individual costs';
+  const P = shown.map(p => ({p, i: data.people.indexOf(p)})).map(({p, i}) => {
     const paid = sum(items.filter(e => e.paidBy === p));
     const sharedPaid = sum(items.filter(e => e.paidBy === p && e.split === 'split'));
     const ind = sum(items.filter(e => e.paidBy === p && e.split === 'personal'));
@@ -681,15 +708,42 @@ function renderInsights(){
       <div class="r"><span>Individual</span><b>${short(x.ind)}</b></div>
       <div class="r"><span>Paid for other</span><b>${short(x.forOther)}</b></div>
     </div>`).join('');
-  $('personLegend').innerHTML = data.people.map((p,i)=>`<span><i style="background:var(--s${i+1})"></i>${esc(p)}</span>`).join('');
-  const rows = data.categories.map(c => ({c, v: data.people.map(p => items.filter(e=>e.category===c).reduce((s,e)=>s+realCost(e,p),0))}))
-    .filter(r => r.v[0] + r.v[1] > 0).sort((a,b)=>(b.v[0]+b.v[1])-(a.v[0]+a.v[1]));
+  $('personLegend').innerHTML = shown.map(p=>`<span><i style="background:var(--s${data.people.indexOf(p)+1})"></i>${esc(p)}</span>`).join('');
+  const tot = r => r.v.reduce((a,b)=>a+b, 0);
+  const rows = data.categories.map(c => ({c, v: shown.map(p => items.filter(e=>e.category===c).reduce((s,e)=>s+realCost(e,p),0))}))
+    .filter(r => tot(r) > 0).sort((a,b)=>tot(b)-tot(a));
   const maxP = Math.max(1, ...rows.flatMap(r=>r.v));
   $('personBars').innerHTML = rows.length ? rows.map(r => `<div class="pg">
       <div class="name">${EMOJI[r.c]||'💸'} ${esc(r.c)}</div>
-      ${r.v.map((v,i)=>`<div class="ln" data-tip="${esc(data.people[i])} · ${esc(r.c)}: ${money(round(v))}">
-        <div class="t2"><div style="width:${v/maxP*100}%;background:var(--s${i+1})"></div></div><b>${short(v)}</b></div>`).join('')}
+      ${r.v.map((v,k)=>{ const i = data.people.indexOf(shown[k]); return `<div class="ln" data-tip="${esc(shown[k])} · ${esc(r.c)}: ${money(round(v))}">
+        <div class="t2"><div style="width:${v/maxP*100}%;background:var(--s${i+1})"></div></div><b>${short(v)}</b></div>`; }).join('')}
     </div>`).join('') : `<div class="empty">No costs this month</div>`;
+}
+
+function renderMyMonth(items, isCur){
+  const box = $('myMonth');
+  box.classList.toggle('hidden', !data.profile || !data.me);
+  if (!data.profile || !data.me) return;
+  const {salary, budget} = data.profile;
+  const spent = round(items.reduce((s,e) => s + realCost(e, data.me), 0));
+  if (!salary && !budget) {
+    box.innerHTML = `<h3>My month</h3><div class="sub">Add your salary and budget to see what's left each month.</div>
+      <button class="btn small" style="margin-top:12px" onclick="openSettings()">Set up</button>`;
+    return;
+  }
+  const left = salary - spent;
+  const open = (data.owed || []).filter(o => o.owner === data.me && o.status !== 'paid');
+  const comingIn = sum(open.filter(o => o.dir === 'in')), toPay = sum(open.filter(o => o.dir === 'out'));
+  const used = budget ? spent / budget : 0;
+  box.innerHTML = `<div class="row"><h3>My month</h3><span class="sub">only on your phone</span></div>
+    <div class="mm">
+      <div><div class="k">Income</div><div class="v">${short(salary)}</div></div>
+      <div><div class="k">I spent</div><div class="v">${short(spent)}</div></div>
+      <div><div class="k">Left over</div><div class="v" style="color:var(${left < 0 ? '--bad' : '--good'})">${short(left)}</div></div>
+    </div>
+    ${budget ? `<div class="mmline"><span>Budget ${money(budget)}</span><b>${Math.round(used*100)}% used${used > 1 ? ' – over by ' + money(round(spent - budget)) : isCur ? ' · ' + money(round(budget - spent)) + ' left' : ''}</b></div>
+    <div class="track ${used > 1 ? 'over' : ''}"><div class="f" style="width:${Math.min(100, used*100)}%"></div></div>` : ''}
+    ${comingIn || toPay ? `<div class="mmline"><span>Owed: coming in ${money(comingIn)}</span><b>to pay ${money(toPay)}</b></div>` : ''}`;
 }
 
 function renderCompare(){
@@ -931,12 +985,22 @@ $('settleConfirm').onclick = async () => {
 
 function openSettings(){
   const people = data?.people || [];
+  const priv = !!(data && data.me && data.profile);
+  $('meBox').classList.toggle('hidden', !!data?.me);
+  $('profileBox').classList.toggle('hidden', !priv);
+  if (priv) { $('meName').textContent = data.me; $('pSalary').value = data.profile.salary || ''; $('pBudget').value = data.profile.budget || ''; }
   seg($('meSeg'), people.map(p => [p, esc(p)]), cfg.me, v => { cfg.me = v; });
   openSheet('settingsSheet');
 }
 $('settingsBtn').onclick = openSettings;
-$('sSave').onclick = () => {
+$('sSave').onclick = async () => {
   if (!data.people.includes(cfg.me)) return toast('Choose your name');
+  if (data.me && data.profile) {
+    $('sSave').disabled = true;
+    try{ data = await api({action:'profile', salary: $('pSalary').value, budget: $('pBudget').value}); store.set(CACHE_KEY, data); }
+    catch(e){ return toast(e.message); }
+    finally{ $('sSave').disabled = false; }
+  }
   store.set(LS_KEY, cfg); form.paidBy = cfg.me; buildForm(); render(); closeSheets(); toast('Saved ✓');
 };
 $('sLock').onclick = () => {
@@ -967,6 +1031,7 @@ $('lockBtn').onclick = async () => {
     $('lockPass').value = '';
     buildForm(); render();
     if (!data.people.includes(cfg.me)) { openSettings(); toast('Connected ✓  Now choose your name'); }
+    else if (data.profile && !data.profile.salary && !data.profile.budget) { openSettings(); toast(`Connected ✓  Hi ${data.me}, set your salary and budget`); }
   }catch(e){ cfg.pin = ''; toast(/Wrong PIN/.test(e.message) ? 'Wrong password' : e.message); }
   finally{ $('lockBtn').disabled = false; $('lockBtn').textContent = 'Connect'; }
 };
