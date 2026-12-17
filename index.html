@@ -359,6 +359,8 @@
 
     <!-- ============ MONEY OWED ============ -->
     <div data-view="owed" class="hidden fadein">
+      <section class="card glass hidden" id="profileCard"></section>
+      <div class="label" style="margin:4px 4px 8px">Money owed</div>
       <div class="owedadd">
         <button class="btn" id="owedAddIn">＋ Owed to me</button>
         <button class="btn soft" id="owedAddOut">＋ I owe</button>
@@ -385,7 +387,7 @@
   <button data-tab="add" class="on"><span class="i">➕</span>Add</button>
   <button data-tab="insights"><span class="i">📊</span>Insights</button>
   <button data-tab="history"><span class="i">🧾</span>History</button>
-  <button data-tab="owed"><span class="i">🤝</span>Owed</button>
+  <button data-tab="owed"><span class="i">👤</span>Profile</button>
 </nav>
 
 <div class="scrim" id="scrim"></div>
@@ -615,7 +617,7 @@ function render(){
   $('tabbar').classList.toggle('hidden', !ready);
   $('settingsBtn').classList.toggle('hidden', !ready);
   $('refreshBtn').classList.toggle('hidden', !ready);
-  const titles = {add:'Add expense', insights:'Insights', history:'History', owed:'Money owed'};
+  const titles = {add:'Add expense', insights:'Insights', history:'History', owed:'Profile'};
   $('pageTitle').textContent = ready ? titles[view] : 'SplitBook';
   $('eyebrow').textContent = ready ? (cfg.me ? 'Hi, ' + cfg.me + ' 👋' : 'SplitBook') : 'Welcome';
   if (!ready) return;
@@ -893,6 +895,12 @@ function owedHTML(o){
 }
 function byDue(a, b){ return (a.due || '9999') .localeCompare(b.due || '9999') || a.created - b.created; }
 function renderOwed(){
+  const pc = $('profileCard'), priv = !!(data.me && data.profile);
+  pc.classList.toggle('hidden', !priv);
+  if (priv) pc.innerHTML = `<div class="row"><h3>👤 ${esc(data.me)}</h3><button class="btn small" onclick="openSettings()">Edit</button></div>
+    <div class="mmline"><span>Monthly salary / income</span><b>${data.profile.salary ? money(data.profile.salary) : 'not set'}</b></div>
+    <div class="mmline"><span>Monthly budget</span><b>${data.profile.budget ? money(data.profile.budget) : 'not set'}</b></div>
+    <div class="sub" style="margin-top:10px">Only shown on your phone. See how your month is going in Insights.</div>`;
   const setup = $('owedSetup');
   setup.classList.toggle('hidden', owedReady() && !!cfg.me);
   setup.innerHTML = !cfg.me ? `<div class="sub">Choose your name in Settings ⚙︎ first, so your list stays yours.</div>`
